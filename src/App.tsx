@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import { useAudioCapture } from "./audio/useAudioCapture";
+import { HostRtcPanel } from "./rtc/HostRtcPanel";
 
 type Screen = "home" | "solo" | "partner" | "history" | "report" | "settings";
 type NavScreen = Exclude<Screen, "report">;
@@ -74,6 +76,11 @@ function readStoredProfile(): Profile {
     if (saved && typeof saved === "object" && "name" in saved && "bio" in saved && typeof saved.name === "string" && typeof saved.bio === "string") return { name: saved.name, bio: saved.bio };
   } catch { /* Use defaults when local storage is unavailable. */ }
   return defaultProfile;
+}
+
+function readStoredInterviewNote(): string {
+  try { return window.localStorage.getItem("jobuhan:interview-note") ?? ""; }
+  catch { return ""; }
 }
 
 function Image({ name, alt = "", className }: { name: string; alt?: string; className?: string }) {
@@ -151,36 +158,81 @@ function HomePage({ go, notify }: { go: (screen: NavScreen) => void; notify: (me
   </section>;
 }
 
-function PracticePage({ mode, question, setQuestion, answer, setAnswer, finish, hint, notify }: {
+function PracticePage({ mode, question, setQuestion, answer, setAnswer, finish, hint, notify, transcript, partial, metrics }: {
   mode: Mode; question: number; setQuestion: (index: number) => void; answer: string;
   setAnswer: (value: string) => void; finish: () => void; hint: () => void; notify: (message: string) => void;
+  transcript: InterviewTranscriptEvent[]; partial: InterviewTranscriptEvent | null; metrics: InterviewMetrics | null;
 }) {
   const isSolo = mode === "solo";
+  const capture = useAudioCapture();
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  useEffect(() => {
+    if (localVideoRef.current) localVideoRef.current.srcObject = isSolo ? capture.stream : null;
+  }, [capture.stream, isSolo]);
+  useEffect(() => {
+    if (capture.status !== "recording") return;
+    const timer = window.setInterval(() => setElapsedSeconds((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [capture.status]);
+  const startSoloRecording = async () => {
+    try {
+      const stream = await capture.acquireMedia(true);
+      capture.startRecording(stream);
+      setElapsedSeconds(0);
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : "録音を開始できませんでした。");
+    }
+  };
+  const startRecording = () => {
+    if (capture.status === "recording") capture.pauseRecording();
+    else if (capture.status === "paused") capture.resumeRecording();
+    else if (isSolo) void startSoloRecording();
+    else if (capture.stream) {
+      try { capture.startRecording(capture.stream); setElapsedSeconds(0); }
+      catch (reason) { notify(reason instanceof Error ? reason.message : "録音を開始できませんでした。"); }
+    } else notify("先に映像・音声の同意をして、面接相手との接続を開始してください。");
+  };
+  const stopRecording = () => {
+    capture.stopRecording();
+    if (isSolo) capture.releaseMedia();
+  };
+  const elapsed = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, "0")}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
   return <section className="practice-view">
     <header className="page-heading practice-heading"><h1>{isSolo ? "一人で面接練習" : "誰かと面接練習"}</h1>
       <p>{isSolo ? "質問カードを見ながら練習しましょう。回答を記録して、あとで振り返ることができます。" : "面接相手と対話しながら、実践形式で練習しましょう。回答を記録して、あとで振り返ることができます。"}</p>
     </header>
-    <section className="practice-canvas" aria-label="練習する質問"><div className="canvas-inner">
-      <div className="question-card"><span>今回の質問</span><strong>{questions[question]}</strong></div>
-      <div className="avatar-silhouette" aria-hidden="true"><span className="avatar-head" /><span className="avatar-shoulders" /></div>
+    <section className={"practice-canvas" + (isSolo ? "" : " rtc-canvas")} aria-label="練習する質問"><div className={"canvas-inner" + (isSolo ? " solo-canvas-inner" : " rtc-canvas-inner")}>
+      {isSolo ? <>
+        <div className="question-card"><span>今回の質問</span><strong>{questions[question]}</strong></div>
+        <div className="interviewer-display"><Image name="interviewer-avatar.svg" alt="面接官" /><div><strong>面接官</strong><small>質問を確認して回答してください</small></div></div>
+        {capture.stream && <div className="solo-self-preview"><video ref={localVideoRef} autoPlay muted playsInline aria-label="あなたのカメラ映像" /><span>あなた</span></div>}
+      </> : <HostRtcPanel question={questions[question]} questionIndex={question} stream={capture.stream} acquireMedia={capture.acquireMedia} startRecording={capture.startRecording} releaseMedia={capture.releaseMedia} onAcknowledgement={(phrase) => notify(`面接相手から「${phrase}」が届きました。`)} />}
     </div></section>
     <section className="transcript-card" aria-labelledby="transcript-title">
       <div className="transcript-header"><div className="transcript-title"><Image name="transcript-document.svg" /><h2 id="transcript-title">あなたの回答（文字起こし欄・編集できます）</h2></div>
-        <div className="record-status"><span className="status-dot" /><span>サンプル表示</span><time>00:32</time></div>
+        <div className={"record-status record-status-" + capture.status}><span className="status-dot" /><span>{capture.status === "recording" ? "録音中" : capture.status === "paused" ? "一時停止中" : capture.status === "error" ? "録音エラー" : "待機中"}</span><time>{elapsed}</time></div>
       </div>
-      <div className="transcript-panel"><Image name="waveform.svg" className="waveform" /><textarea aria-label="あなたの回答" value={answer} onChange={(event) => setAnswer(event.currentTarget.value)} /></div>
+      <div className="transcript-panel"><Image name="waveform.svg" className="waveform" /><div className="transcript-live-log" role="log" aria-live="polite" aria-relevant="additions text">
+        {transcript.map((line) => <p className="transcript-line" key={line.id}><time>{new Date(line.timestamp).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time><span>{line.text}</span></p>)}
+        {partial && <p className="transcript-line transcript-line-partial" key={partial.id + "-partial"}><time>認識中</time><span>{partial.text}</span></p>}
+        {!transcript.length && !partial && <p className="transcript-empty">録音を開始すると、音声認識から届いた会話ログがここに表示されます。</p>}
+      </div></div>
+      <details className="transcript-edit"><summary>回答を編集</summary><textarea aria-label="あなたの回答" value={answer} onChange={(event) => setAnswer(event.currentTarget.value)} /></details>
+      {capture.error && <p className="capture-error" role="alert">{capture.error}</p>}
+      <div className="live-metrics" aria-live="polite"><span>話速 <strong>{metrics ? `${metrics.speechRateWpm}字/分` : "--"}</strong></span><span>フィラー <strong>{metrics ? `${metrics.fillerCount}回` : "--"}</strong></span><span>無音 <strong>{metrics ? `${metrics.silenceCount}回` : "--"}</strong></span></div>
       <div className="practice-controls">
-        <button className="control-button control-primary" type="button" onClick={() => notify("音声の録音・文字起こしはまだ利用できません。回答欄には直接入力できます。")}><span className="record-icon"><i /></span>録音を開始</button>
-        <button className="control-button" type="button" onClick={() => notify("録音機能の実装後に利用できます.")}><Image name="pause.svg" />一時停止</button>
+        <button className="control-button control-primary" type="button" onClick={startRecording}><span className="record-icon"><i /></span>{capture.status === "recording" ? "一時停止" : capture.status === "paused" ? "録音を再開" : "録音を開始"}</button>
+        <button className="control-button" type="button" disabled={capture.status === "idle" || capture.status === "error"} onClick={stopRecording}><Image name="end.svg" />録音を停止</button>
         <button className="control-button control-next" type="button" onClick={() => setQuestion((question + 1) % questions.length)}><Image name="next.svg" />次の質問</button>
         <button className="control-button" type="button" onClick={finish}><Image name="end.svg" />練習を終了</button>
       </div>
     </section>
     <div className="practice-actions">
-      <button className="action-card" type="button" onClick={hint}><span className="action-icon help-icon">？</span><span><strong>ヒントを見る</strong><small>詰まったときの考え方を整理</small></span></button>
+      <button className="action-card" type="button" onClick={hint}><span className="action-icon help-icon">？</span><span><strong>ヒントを見る</strong><small>覚えておきたいこと・ESの要点</small></span></button>
       <button className="action-card summary-action" type="button" onClick={finish}><span className="action-icon summary-icon"><i /><i /><i /></span><span><strong>振り返りを開く</strong><small>回答内容をあとから確認</small></span></button>
     </div>
-    {!isSolo && <p className="privacy-note">このアプリが扱う音声は練習する本人のマイク入力のみです。相手の音声は取得しません。</p>}
+    {isSolo ? <p className="privacy-note">カメラ映像はこの端末だけに表示します。音声チャンクは端末内のIPCへ送信し、録音ファイルは保存しません。</p> : <p className="privacy-note">双方の同意後に映像・音声を相手へ直接送信します。アプリには録画・保存しません。</p>}
   </section>;
 }
 
@@ -326,6 +378,7 @@ function ProfileDialog({ profile, save, close }: { profile: Profile; save: (prof
 function HintDialog({ close }: { close: () => void }) {
   const backdropRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const [interviewNote, setInterviewNote] = useState(readStoredInterviewNote);
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -342,6 +395,11 @@ function HintDialog({ close }: { close: () => void }) {
       if (previousFocus?.isConnected) previousFocus.focus();
     };
   }, []);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("jobuhan:interview-note", interviewNote); }
+    catch { /* Keep the note available for this dialog session if storage is unavailable. */ }
+  }, [interviewNote]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
@@ -370,8 +428,10 @@ function HintDialog({ close }: { close: () => void }) {
   };
 
   return <div ref={backdropRef} className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}><section className="hint-dialog" role="dialog" aria-modal="true" aria-labelledby="hint-title" tabIndex={-1} onKeyDown={handleKeyDown} onMouseDown={(event) => { event.stopPropagation(); if (!(event.target instanceof Element && event.target.closest("button, a[href], input, select, textarea"))) event.currentTarget.focus(); }}>
-    <button ref={closeButtonRef} className="dialog-close" type="button" onClick={close} aria-label="閉じる">×</button><span className="dialog-kicker">話を組み立てるヒント</span><h2 id="hint-title">経験を、自分の言葉で整理する</h2><p>答えを決める必要はありません。話しやすい順番を見つけるための目安です。</p>
-    <ol><li><strong>結論</strong> まず一番伝えたいことを短く話す</li><li><strong>理由</strong> そう考えるようになった背景を添える</li><li><strong>具体例</strong> 自分がしたことや気づきを一つ紹介する</li><li><strong>まとめ</strong> 経験を次にどう活かしたいかにつなげる</li></ol>
+    <button ref={closeButtonRef} className="dialog-close" type="button" onClick={close} aria-label="閉じる">×</button><span className="dialog-kicker">面接前に確認</span><h2 id="hint-title">覚えておきたいこと・ESの要点</h2><p>話す前に確認したいことや、面接で伝えたい内容をまとめておけます。</p>
+    <label className="interview-note-field"><strong>自分が覚えておきたいこと</strong><textarea maxLength={500} rows={4} value={interviewNote} onChange={(event) => setInterviewNote(event.currentTarget.value)} placeholder="例：伝えたい強み、具体的な成果、面接官に聞きたいこと" /></label>
+    <section className="es-extract-panel" aria-labelledby="es-extract-title"><strong id="es-extract-title">ESから抽出した内容</strong><p>ESはまだ登録されていません。登録すると、志望理由や経験などから面接で伝えたい要点を表示します。</p></section>
+    <p className="interview-note-help">入力したメモはこの端末に保存されます。</p>
     <button className="button button-primary dialog-done" type="button" onClick={close}>練習に戻る</button>
   </section></div>;
 }
@@ -384,6 +444,13 @@ function App() {
   const [showHint, setShowHint] = useState(false);
   const [question, setQuestion] = useState(0);
   const [answers, setAnswers] = useState<Record<Mode, Record<number, string>>>({ solo: { 0: sampleAnswer }, partner: { 0: sampleAnswer } });
+  const [transcript, setTranscript] = useState<InterviewTranscriptEvent[]>([]);
+  const [partialTranscript, setPartialTranscript] = useState<InterviewTranscriptEvent | null>(null);
+  const [liveMetrics, setLiveMetrics] = useState<InterviewMetrics | null>(null);
+  const activeModeRef = useRef<Mode>("solo");
+  const activeQuestionRef = useRef(0);
+  activeModeRef.current = screen === "partner" ? "partner" : "solo";
+  activeQuestionRef.current = question;
   const [newest, setNewest] = useState(true);
   const [accent, setAccent] = useState(readStoredAccent);
   const [notifications, setNotifications] = useState(readStoredNotifications);
@@ -391,6 +458,28 @@ function App() {
   const [showProfile, setShowProfile] = useState(false);
   const notify = (message: string) => setNotice(message);
   const toggleNotification = (index: number) => setNotifications((current) => current.map((value, item) => item === index ? !value : value));
+  useEffect(() => {
+    const events = window.jobuhan?.transcript;
+    if (!events) return;
+    const unsubscribePartial = events.onPartial((event) => setPartialTranscript(event));
+    const unsubscribeFinal = events.onFinal((event) => {
+      setTranscript((current) => [...current.filter((line) => line.id !== event.id), event].slice(-100));
+      setPartialTranscript((current) => current?.id === event.id ? null : current);
+      setAnswers((current) => {
+        const mode = activeModeRef.current;
+        const index = activeQuestionRef.current;
+        const previous = current[mode][index] ?? "";
+        const answer = previous === sampleAnswer ? event.text : `${previous}${previous ? "\n" : ""}${event.text}`;
+        return { ...current, [mode]: { ...current[mode], [index]: answer } };
+      });
+    });
+    const unsubscribeMetrics = events.onMetrics(setLiveMetrics);
+    return () => {
+      unsubscribePartial();
+      unsubscribeFinal();
+      unsubscribeMetrics();
+    };
+  }, []);
   useEffect(() => {
     try {
       window.localStorage.setItem("jobuhan:accent", accent);
@@ -413,7 +502,12 @@ function App() {
   };
   const navigate = (next: NavScreen) => {
     goTo(next); setNotice("");
-    if (next === "solo" || next === "partner") setQuestion(0);
+    if (next === "solo" || next === "partner") {
+      setQuestion(0);
+      setTranscript([]);
+      setPartialTranscript(null);
+      setLiveMetrics(null);
+    }
   };
   const moveNavigation = (offset: -1 | 1) => {
     setNotice("");
@@ -455,7 +549,7 @@ function App() {
     <Sidebar screen={screen} onNavigate={navigate} /><div className="app-main"><TopBar title={titles[screen]} canGoBack={navigation.position > 0} canGoForward={navigation.position < navigation.entries.length - 1} goBack={() => moveNavigation(-1)} goForward={() => moveNavigation(1)} />
       <main className={"app-content screen-" + screen}>
         {screen === "home" && <HomePage go={navigate} notify={notify} />}
-        {(screen === "solo" || screen === "partner") && <PracticePage mode={screen} question={question} setQuestion={setQuestion} answer={answers[screen][question] ?? ""} setAnswer={(value) => setAnswers((current) => ({ ...current, [screen]: { ...current[screen], [question]: value } }))} finish={finish} hint={() => setShowHint(true)} notify={notify} />}
+        {(screen === "solo" || screen === "partner") && <PracticePage mode={screen} question={question} setQuestion={setQuestion} answer={answers[screen][question] ?? ""} setAnswer={(value) => setAnswers((current) => ({ ...current, [screen]: { ...current[screen], [question]: value } }))} finish={finish} hint={() => setShowHint(true)} notify={notify} transcript={transcript} partial={partialTranscript} metrics={liveMetrics} />}
         {screen === "history" && <HistoryPage newest={newest} setNewest={setNewest} open={openReport} />}
         {screen === "report" && <ReportPage entry={currentRoute.report?.entry ?? logs[0]} tab={currentRoute.report?.tab ?? "points"} setTab={setReportTab} />}
         {screen === "settings" && <SettingsPage accent={accent} setAccent={setAccent} notifications={notifications} toggleNotification={toggleNotification} profile={profile} editProfile={() => setShowProfile(true)} notify={notify} />}
