@@ -29,32 +29,44 @@ export default function JoinApp() {
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const questionRef = useRef<typeof question>(null);
   const pendingQuestionRef = useRef<{ id: string; text: string } | null>(null);
+  const joinAttemptRef = useRef(0);
 
   useEffect(() => { questionRef.current = question; }, [question]);
   useEffect(() => { if (localVideoRef.current) localVideoRef.current.srcObject = localStream; }, [localStream]);
   useEffect(() => { if (remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStream; }, [remoteStream]);
   useEffect(() => () => {
+    joinAttemptRef.current += 1;
     peerRef.current?.close();
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
   const join = async () => {
+    if (waiting) return;
+    const attempt = ++joinAttemptRef.current;
+    let local: MediaStream | null = null;
+    let session: InterviewPeer | null = null;
     setError("");
     setNotice("");
     setWaiting(true);
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("この端末ではカメラとマイクを利用できません。");
-      const local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: true });
+      local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: true });
+      if (attempt !== joinAttemptRef.current) {
+        local.getTracks().forEach((track) => track.stop());
+        return;
+      }
       localStreamRef.current = local;
       setLocalStream(local);
-      const { session, answerCode: answer } = await InterviewPeer.joinOffer(offerCode, local, {
-        onRemoteStream: setRemoteStream,
+      const joined = await InterviewPeer.joinOffer(offerCode, local, {
+        onRemoteStream: (stream) => { if (attempt === joinAttemptRef.current) setRemoteStream(stream); },
         onStatus: (nextStatus) => {
+          if (attempt !== joinAttemptRef.current) return;
           setStatus(nextStatus);
           if (nextStatus === "failed" || nextStatus === "closed") setRemoteStream(null);
         },
-        onInvalidMessage: () => setError("受け取ったデータの形式を確認できませんでした。"),
+        onInvalidMessage: () => { if (attempt === joinAttemptRef.current) setError("受け取ったデータの形式を確認できませんでした。"); },
         onMessage: (message: RoomMessage) => {
+          if (attempt !== joinAttemptRef.current) return;
           if (message.type === "question-source") {
             setQuestionSource(message.source);
             setQuestion(null);
@@ -82,15 +94,30 @@ export default function JoinApp() {
           }
         },
       });
+      session = joined.session;
+      if (attempt !== joinAttemptRef.current) {
+        session.close();
+        local.getTracks().forEach((track) => track.stop());
+        if (localStreamRef.current === local) {
+          localStreamRef.current = null;
+          setLocalStream(null);
+        }
+        return;
+      }
       peerRef.current = session;
-      setAnswerCode(answer);
+      setAnswerCode(joined.answerCode);
     } catch (reason) {
-      localStreamRef.current?.getTracks().forEach((track) => track.stop());
-      localStreamRef.current = null;
-      setLocalStream(null);
-      setError(reason instanceof Error ? reason.message : "接続を開始できませんでした。");
-      setStatus("new");
-    } finally { setWaiting(false); }
+      session?.close();
+      local?.getTracks().forEach((track) => track.stop());
+      if (local && localStreamRef.current === local) {
+        localStreamRef.current = null;
+        setLocalStream(null);
+      }
+      if (attempt === joinAttemptRef.current) {
+        setError(reason instanceof Error ? reason.message : "接続を開始できませんでした。");
+        setStatus("new");
+      }
+    } finally { if (attempt === joinAttemptRef.current) setWaiting(false); }
   };
 
   const sendAcknowledgement = (phrase: "はい" | "なるほど" | "分かりました") => {
@@ -119,6 +146,7 @@ export default function JoinApp() {
   };
 
   const endSession = () => {
+    joinAttemptRef.current += 1;
     peerRef.current?.close();
     peerRef.current = null;
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
