@@ -416,6 +416,10 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     ? partnerPrompt?.seq ?? 0
     : prompt?.seq ?? question + 1;
   const displayTranscript = transcript + partial;
+  const isRecorderRecording = recording && media.recorderState === "recording";
+  const isRecorderPaused = recording && media.recorderState === "paused";
+  const recorderStatus = isRecorderPaused ? "一時停止中" : isRecorderRecording ? "録音中" : recording ? "録音準備中" : "録音待機中";
+  const recorderDot = isRecorderRecording ? "is-recording" : recording ? "" : "is-idle";
   return <section className={"practice-view" + (isSolo ? "" : " practice-view-partner")}>
     <header className="page-heading practice-heading"><h1>{isSolo ? "一人で面接練習" : "誰かと面接練習"}</h1>
       <p>{isSolo ? "質問カードを見ながら答えてみましょう。回答は練習ログに保存されます。" : activeQuestionSource === "partner" ? "面接相手が送る質問に答えます。回答を保存すると、次の質問を送れるようになります。" : "面接相手と対話しながら練習しましょう。"}</p>
@@ -428,9 +432,9 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     </section>}
     <section className="transcript-card" aria-labelledby="transcript-title">
       <div className="transcript-header"><div className="transcript-title"><Image name="transcript-document.svg" /><h2 id="transcript-title">あなたの回答（リアルタイム文字起こし）</h2></div>
-        <div className="record-status"><span className={"status-dot " + (recording ? "is-recording" : "is-idle")} /><span>{recording ? "録音中" : "録音待機中"}</span><time>{String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}</time></div>
+        <div className="record-status"><span className={"status-dot " + recorderDot} /><span>{recorderStatus}</span><time>{String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}</time></div>
       </div>
-      <MicLevelMeter stream={media.stream} active={recording} />
+      <MicLevelMeter stream={media.stream} active={isRecorderRecording} paused={isRecorderPaused} />
       <div className="transcript-panel"><Image name="waveform.svg" className="waveform" /><textarea aria-label="あなたの回答" readOnly={savingAnswer || actionBusy || !hasActiveQuestion} maxLength={ANSWER_TEXT_MAX_LENGTH} placeholder={recording ? "話した内容を認識しています…" : "録音を開始すると文字起こしが表示されます。ここに直接入力することもできます。"} value={displayTranscript} onChange={(event) => { const value = event.currentTarget.value; transcriptRef.current = value; setTranscript(value); setPartial(""); setAnswer(value); if (hasActiveQuestion) { manualEditRef.current = true; setAnswerSaved(false); setAnswerNeedsSave(false); } }} /></div>
       <div className="transcript-live-meta" aria-live="polite">{metrics && <span>話速 {metrics.wpm ?? "—"} 字/分 · フィラー {metrics.fillerCount}回</span>}{acknowledgement && <span>相手の相づち: {acknowledgement}</span>}{speechError && <span className="rtc-error">{speechError}</span>}</div>
       <div className="practice-controls">

@@ -1,7 +1,7 @@
 /**
  * マイクが拾っている音を、そのまま波形で見せる。
  *
- * 静かなときは平らな線、声が入ると波打つ。録音した音が本当に入っているかを、
+ * 静かなときは平らな線、音が入ると波打つ。録音した音が本当に入っているかを、
  * 利用者がその場で確かめられるようにするためのもの。
  *
  * 録音に使っている MediaStream をそのまま受け取り、波の形を読むだけ。
@@ -9,10 +9,11 @@
  *
  * 動かすのは録音中だけ。待機中は線を1回描いたら止まり、音の経路も作らない。
  *
- * 暗騒音(空調やファン)で波打って見えないよう、静かなときの大きさを測り続け、
- * そこからどれだけ上かで声かどうかを決める。useAudioCapture が
+ * 暗騒音(空調やファン)で波打って見えないよう、静かなときの大きさを基準にし、
+ * そこからどれだけ上かで音が入ったかを決める。useAudioCapture が
  * autoGainControl を有効にしている都合で、静かな音ほど持ち上がるため、
- * 固定のしきい値ではなく相対で見る必要がある。
+ * 固定のしきい値ではなく相対で見る必要がある。これは音量の目安であり、
+ * 音声が人の声かどうかを判定するものではない。
  *
  * 描き直しは canvas へ直接行う。React の再描画を毎フレーム起こさないため、
  * 文字起こし欄や操作ボタンの描き直しを巻き込まない。
@@ -38,16 +39,16 @@ const LEVEL_GAIN = 2.8;
 const FLOOR_MIN = 0.004;
 
 /**
- * ノイズ床の何倍を超えたら「声が入った」とみなすか。
- * 騒がしい部屋では床が持ち上がるので、高くしすぎると声を拾えなくなる。
+ * ノイズ床の何倍を超えたら音を検知するか。
+ * 騒がしい部屋では床が持ち上がるので、高くしすぎると音を検知しづらくなる。
  * 実際の部屋で試して調整する余地がある。
  */
-const SPEECH_ON = 2.5;
+const AUDIO_ON = 2.5;
 
-/** 何倍を下回ったら「切れた」とみなすか。ONより低くして、ばたつきを防ぐ。 */
-const SPEECH_OFF = 1.5;
+/** 何倍を下回ったら音が弱まったとみなすか。ONより低くして、ばたつきを防ぐ。 */
+const AUDIO_OFF = 1.5;
 
-/** 声が切れてもこの時間は「拾っている」ままにする(ms)。言葉の切れ目で点滅させない。 */
+/** 音が弱まってもこの時間は検知状態を保つ(ms)。短い無音で点滅させない。 */
 const HOLD_MS = 400;
 
 /** 波形から雑音を抜くときの、ノイズ床に対する倍率。 */
@@ -56,11 +57,13 @@ const DRAW_GATE = 3;
 const LINE_QUIET = "#c3d2c8";
 const LINE_LIVE = "#1e7149";
 
-export function MicLevelMeter({ stream, active }: {
+export function MicLevelMeter({ stream, active, paused }: {
   /** 録音に使っている音声の流れ。無いときは null。 */
   stream: MediaStream | null;
   /** 録音中だけ動かす。 */
   active: boolean;
+  /** 録音を一時停止している。 */
+  paused: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hearing, setHearing] = useState(false);
@@ -68,30 +71,32 @@ export function MicLevelMeter({ stream, active }: {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // 録音の切り替え直後に、前回の検知状態を持ち越さない。
+    setHearing(false);
 
     // 音の経路。録音中だけ作る。録音とは別で、音はどこへも流れない。
     let context: AudioContext | undefined;
     let analyser: AnalyserNode | undefined;
     // 型引数を省くと ArrayBufferLike になり、getFloatTimeDomainData が受け取れない。
     let samples: Float32Array<ArrayBuffer> | undefined;
-    const canListen = active && stream !== null && stream.getAudioTracks().length > 0;
+    const canListen = active && !paused && stream !== null && stream.getAudioTracks().length > 0;
     if (canListen && typeof AudioContext !== "undefined") {
       context = new AudioContext();
       if (context.state === "suspended") {
-        void context.resume();
+        void context.resume().catch(() => {
+          // 再開できない環境では、平らな波形のままにする。
+        });
       }
       analyser = context.createAnalyser();
       analyser.fftSize = 2048;
       context.createMediaStreamSource(stream).connect(analyser);
       samples = new Float32Array(analyser.fftSize);
     }
-    if (!canListen) {
-      setHearing(false);
-    }
-
     let width = 0;
     let noiseFloor = FLOOR_MIN;
-    let voiceAt = 0;
+    let soundAt = 0;
+    let lastFrameAt = performance.now();
+    let lastResumeAttemptAt = Number.NEGATIVE_INFINITY;
     /** ヒステリシスと保持を含めた、いまの判定。 */
     let live = false;
     /** 画面へ伝えてある値。変わったときだけ伝える。 */
@@ -117,9 +122,11 @@ export function MicLevelMeter({ stream, active }: {
         return;
       }
 
-      // 画面が隠れている間に作ると止まったままになることがある。
-      // 止まっていると波形がゼロで返るので、描くたびに起こし直す。
-      if (context && context.state === "suspended") {
+      // 画面を隠した後に止まった AudioContext を再開する。
+      // 再開できない環境で毎フレーム試さないよう、試行は1秒に1回まで。
+      const resumeAttemptAt = performance.now();
+      if (context && context.state === "suspended" && resumeAttemptAt - lastResumeAttemptAt >= 1000) {
+        lastResumeAttemptAt = resumeAttemptAt;
         void context.resume().catch(() => {
           // 起こせないときは平らなまま。録音と保存には影響しない。
         });
@@ -132,18 +139,22 @@ export function MicLevelMeter({ stream, active }: {
       for (const value of samples) squared += value * value;
       const level = Math.sqrt(squared / samples.length);
 
-      // ノイズ床: 静かなほうへは速く、うるさいほうへはゆっくり追う。
-      // 声が続いても床が持ち上がらないようにする。
-      noiseFloor = level < noiseFloor
-        ? level * 0.2 + noiseFloor * 0.8
-        : noiseFloor * 0.999 + level * 0.001;
+      const now = performance.now();
+      // 音を検知している間は床を更新しない。長く話しても床が入力に追いついて
+      // 検知が消える問題を防ぐ。更新量は画面のFPSに左右されない時間ベース。
+      const elapsed = Math.max(0, now - lastFrameAt);
+      lastFrameAt = now;
+      if (!live) {
+        const timeConstant = level < noiseFloor ? 150 : 3000;
+        const blend = 1 - Math.exp(-elapsed / timeConstant);
+        noiseFloor += (level - noiseFloor) * blend;
+      }
       noiseFloor = Math.max(noiseFloor, FLOOR_MIN);
 
-      const now = performance.now();
-      if (level > noiseFloor * SPEECH_ON) {
-        voiceAt = now;
+      if (level > noiseFloor * AUDIO_ON) {
+        soundAt = now;
         live = true;
-      } else if (level < noiseFloor * SPEECH_OFF && now - voiceAt > HOLD_MS) {
+      } else if (live && level < noiseFloor * AUDIO_OFF && now - soundAt > HOLD_MS) {
         live = false;
       }
       if (live !== reported) {
@@ -197,15 +208,15 @@ export function MicLevelMeter({ stream, active }: {
         // 閉じられなくても録音や保存には影響しない。
       });
     };
-  }, [active, stream]);
+  }, [active, paused, stream]);
 
-  const label = !active ? "録音待機中" : hearing ? "声を拾っています" : "音が入っていません";
+  const label = paused ? "一時停止中" : !active ? "録音待機中" : hearing ? "音を検知しています" : "音を待っています";
 
   return <div className="mic-level-meter" style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 8px" }}>
     <canvas
       ref={canvasRef}
       role="img"
-      aria-label={active ? (hearing ? "マイクが音を拾っています" : "音が入っていません") : "録音していません"}
+      aria-label={paused ? "録音を一時停止しています" : active ? (hearing ? "マイクの音を検知しています" : "マイク入力を待っています") : "録音していません"}
       style={{ flex: "1 1 auto", width: "100%", height: HEIGHT, display: "block" }}
     />
     <span style={{ flex: "0 0 auto", color: active && hearing ? LINE_LIVE : "#607668", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>
