@@ -88,7 +88,7 @@ function App() {
     home: "一人でできる、面接練習", solo: "一人でできる、面接練習", partner: "誰かと話す、面接練習",
     history: "一人でできる、振り返り・評価", report: "一人でできる、振り返り・評価", settings: "アカウント・環境設定",
   };
-  const finish = (answer?: { question: string; answer: string }) => {
+  const finish = (answer?: { question: string; answer: string } | null) => {
     const mode = screen === "partner" ? "partner" : "solo";
     const entry: LogEntry = {
       ...logs[0],
@@ -97,8 +97,8 @@ function App() {
       mode,
       partner: mode === "solo" ? profile.name : "サンプル相手",
       initial: mode === "solo" ? "AI" : "練",
-      question: answer?.question ?? questions[question],
-      answer: answer?.answer ?? answers[mode][question] ?? "",
+      question: answer === null ? "" : answer?.question ?? questions[question],
+      answer: answer === null ? "" : answer?.answer ?? answers[mode][question] ?? "",
     };
     goTo("report", entry);
   };
@@ -107,7 +107,7 @@ function App() {
     <Sidebar screen={screen} onNavigate={navigate} /><div className="app-main"><TopBar title={titles[screen]} canGoBack={navigation.position > 0} canGoForward={navigation.position < navigation.entries.length - 1} goBack={() => moveNavigation(-1)} goForward={() => moveNavigation(1)} />
       <main className={"app-content screen-" + screen}>
         {screen === "home" && <HomePage go={navigate} notify={notify} />}
-        {(screen === "solo" || screen === "partner") && <PracticePage mode={screen} questionSource={currentRoute.questionSource ?? "app"} question={question} setQuestion={setQuestion} setAnswer={(value) => setAnswers((current) => ({ ...current, [screen]: { ...current[screen], [question]: value } }))} finish={finish} hint={() => setShowHint(true)} notify={notify} />}
+        {(screen === "solo" || screen === "partner") && <PracticePage key={navigation.position} mode={screen} questionSource={currentRoute.questionSource ?? "app"} question={question} setQuestion={setQuestion} setAnswer={(value) => setAnswers((current) => ({ ...current, [screen]: { ...current[screen], [question]: value } }))} finish={finish} hint={() => setShowHint(true)} notify={notify} />}
         {screen === "history" && <HistoryPage newest={newest} setNewest={setNewest} open={openReport} />}
         {screen === "report" && <ReportPage entry={currentRoute.report?.entry ?? logs[0]} tab={currentRoute.report?.tab ?? "points"} setTab={setReportTab} />}
         {screen === "settings" && <SettingsPage accent={accent} setAccent={setAccent} notifications={notifications} toggleNotification={toggleNotification} profile={profile} editProfile={() => setShowProfile(true)} notify={notify} />}

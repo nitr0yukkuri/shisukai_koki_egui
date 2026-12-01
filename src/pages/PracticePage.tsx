@@ -7,11 +7,13 @@ import { useAudioCapture } from "../audio/useAudioCapture";
 import { HostRtcPanel } from "../rtc/HostRtcPanel";
 import "../rtc/join.css";
 
+let practiceSessionLifecycle: Promise<void> = Promise.resolve();
+
 export function PracticePage({ mode, questionSource, question, setQuestion, setAnswer, finish, hint, notify }: {
   mode: Mode; question: number; setQuestion: (index: number) => void;
   questionSource: QuestionSource;
   setAnswer: (value: string) => void;
-  finish: (answer?: { question: string; answer: string }) => void;
+  finish: (answer?: { question: string; answer: string } | null) => void;
   hint: () => void; notify: (message: string) => void;
 }) {
   const isSolo = mode === "solo";
@@ -19,6 +21,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   const [sessionId, setSessionId] = useState<number | null>(null);
   const notifyRef = useRef(notify);
   const sessionIdRef = useRef<number | null>(null);
+  const finishPromiseRef = useRef<Promise<void> | null>(null);
   const [prompt, setPrompt] = useState<PracticePrompt | null>(null);
   const [partnerPrompt, setPartnerPrompt] = useState<PartnerQuestionStarted | null>(null);
   const [hasActiveQuestion, setHasActiveQuestion] = useState(false);
@@ -42,14 +45,19 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   const startAnswerPromiseRef = useRef<Promise<void> | null>(null);
   const stopAnswerPromiseRef = useRef<Promise<void> | null>(null);
   const manualEditRef = useRef(false);
-  const sessionLifecycleRef = useRef<Promise<void>>(Promise.resolve());
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   useEffect(() => { notifyRef.current = notify; }, [notify]);
 
   useEffect(() => {
     let cancelled = false;
     let pendingStart: Promise<void> | null = null;
-    const previousLifecycle = sessionLifecycleRef.current;
+    const previousLifecycle = practiceSessionLifecycle;
     const activeQuestionSource: QuestionSource = isSolo ? "app" : questionSource;
     setLoadingSession(true);
     setSessionId(null);
@@ -100,6 +108,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         if (pendingStart) await pendingStart;
         if (startAnswerPromiseRef.current) await startAnswerPromiseRef.current.catch(() => undefined);
         if (stopAnswerPromiseRef.current) await stopAnswerPromiseRef.current.catch(() => undefined);
+        if (finishPromiseRef.current) await finishPromiseRef.current.catch(() => undefined);
         const activeSessionId = sessionIdRef.current;
         const activeTurn = activeTurnRef.current;
         sessionIdRef.current = null;
@@ -124,7 +133,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
           media.releaseMedia();
         }
       });
-      sessionLifecycleRef.current = cleanup.catch((error: unknown) => {
+      practiceSessionLifecycle = cleanup.catch((error: unknown) => {
         notifyRef.current(error instanceof Error ? error.message : "練習を終了できませんでした。");
       });
     };
@@ -159,6 +168,10 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
 
   const startAnswer = useCallback(async (providedStream?: MediaStream) => {
     if (startingAnswerRef.current) return;
+    if (recording || activeTurnRef.current) return;
+    if (!isSolo && questionSource === "partner" && manualEditRef.current && !answerSaved) {
+      throw new Error("入力した回答を保存してから録音を開始してください。");
+    }
     if (!hasActiveQuestion || turnIdRef.current === null) {
       throw new Error("面接相手から質問が届くまで、回答を開始できません。");
     }
@@ -211,7 +224,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     startAnswerPromiseRef.current = starting;
     try { await starting; }
     finally { if (startAnswerPromiseRef.current === starting) startAnswerPromiseRef.current = null; }
-  }, [answerNeedsSave, hasActiveQuestion, isSolo, media, setAnswer]);
+  }, [answerNeedsSave, answerSaved, hasActiveQuestion, isSolo, media, questionSource, recording, setAnswer]);
 
   const stopAnswer = useCallback(async (manualAnswer?: string) => {
     if (stopAnswerPromiseRef.current) return stopAnswerPromiseRef.current;
@@ -279,13 +292,13 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     await stopAnswer(text);
   }, [stopAnswer, transcript]);
 
-  const getLatestReportAnswer = useCallback(async (activeSessionId: number) => {
+  const getLatestReportAnswer = useCallback(async (activeSessionId: number, partnerQuestionMode = false) => {
     const detail = await window.jobuhan.history.get(activeSessionId);
-    if (!detail.ok) return undefined;
+    if (!detail.ok) return partnerQuestionMode ? null : undefined;
     const lastAnswered = [...detail.data.turns].reverse().find((turn) => turn.status === "answered" || turn.status === "skipped");
     return lastAnswered
       ? { question: lastAnswered.questionText, answer: lastAnswered.answerText }
-      : undefined;
+      : partnerQuestionMode ? null : undefined;
   }, []);
 
   const goNext = async () => {
@@ -328,10 +341,12 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       const result = await window.jobuhan.practice.next(currentSessionId);
       if (!result.ok) throw new Error(result.error.message);
       if (result.data.done) {
-        const reportAnswer = await getLatestReportAnswer(currentSessionId);
         sessionIdRef.current = null;
-        setSessionId(null);
+        if (mountedRef.current) setSessionId(null);
+        const reportAnswer = await getLatestReportAnswer(currentSessionId);
+        if (!mountedRef.current) return;
         await media.stopRecording();
+        if (!mountedRef.current) return;
         finish(reportAnswer);
         return;
       }
@@ -352,27 +367,32 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
 
   const finishPractice = async () => {
     if (actionBusy) return;
+    if (savingAnswer) { notify("回答の保存が終わってから練習を終了してください。"); return; }
     if (startingAnswerRef.current) { notify("マイクの準備が終わってから操作してください。"); return; }
     setActionBusy(true);
     try {
       const partnerQuestionMode = questionSource === "partner" && !isSolo;
       if (recording || answerNeedsSave) {
         await stopAnswer(partnerQuestionMode && manualEditRef.current ? transcript : undefined);
+        if (!mountedRef.current) return;
       } else if (partnerQuestionMode && hasActiveQuestion && !answerSaved && manualEditRef.current) {
         await saveTypedAnswer();
+        if (!mountedRef.current) return;
       }
       const currentSessionId = sessionIdRef.current;
-      let reportAnswer: { question: string; answer: string } | undefined;
-      if (currentSessionId) {
-        const result = await window.jobuhan.practice.finish(currentSessionId, true);
+      if (!currentSessionId) throw new Error("練習の準備ができていません。画面を開き直してください。");
+      const finishOperation = window.jobuhan.practice.finish(currentSessionId, true).then((result) => {
         if (!result.ok) throw new Error(result.error.message);
-        reportAnswer = await getLatestReportAnswer(currentSessionId);
-      }
-      sessionIdRef.current = null;
-      setSessionId(null);
+        sessionIdRef.current = null;
+        if (mountedRef.current) setSessionId(null);
+      });
+      finishPromiseRef.current = finishOperation;
+      await finishOperation;
+      const reportAnswer = await getLatestReportAnswer(currentSessionId, partnerQuestionMode);
+      if (!mountedRef.current) return;
       finish(reportAnswer);
-    } catch (error) { notify(error instanceof Error ? error.message : "練習を終了できませんでした。"); }
-    finally { setActionBusy(false); }
+    } catch (error) { if (mountedRef.current) notifyRef.current(error instanceof Error ? error.message : "練習を終了できませんでした。"); }
+    finally { if (mountedRef.current) setActionBusy(false); }
   };
 
   const activeQuestionSource: QuestionSource = isSolo ? "app" : questionSource;
@@ -391,25 +411,25 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       <div className="question-card"><span>{loadingSession ? "練習を準備中" : `質問 ${currentQuestionIndex} / ${prompt?.totalQuestions ?? 5}`}</span><strong>{currentQuestion}</strong></div>
       <img className="interviewer-avatar" src="./figma/interviewer-avatar.svg" alt="面接官" />
     </div></section> : <section className="practice-canvas partner-practice-canvas" aria-label="面接相手との映像">
-      <HostRtcPanel question={currentQuestion} questionIndex={currentQuestionIndex} questionSource={activeQuestionSource} questionReady={hasActiveQuestion} stream={media.stream} acquireMedia={media.acquireMedia} startRecording={startAnswer} stopRecording={stopAnswer} releaseMedia={media.releaseMedia} onAcknowledgement={setAcknowledgement} onPartnerQuestion={acceptPartnerQuestion} />
+      <HostRtcPanel question={currentQuestion} questionIndex={currentQuestionIndex} questionSource={activeQuestionSource} questionReady={hasActiveQuestion} canStartCall={!actionBusy && !recording && !startingAnswer && !savingAnswer && !answerNeedsSave && !(activeQuestionSource === "partner" && manualEditRef.current && !answerSaved)} stream={media.stream} acquireMedia={media.acquireMedia} startRecording={startAnswer} stopRecording={() => stopAnswer(activeQuestionSource === "partner" && manualEditRef.current ? transcriptRef.current : undefined)} releaseMedia={media.releaseMedia} onAcknowledgement={setAcknowledgement} onPartnerQuestion={acceptPartnerQuestion} />
     </section>}
     <section className="transcript-card" aria-labelledby="transcript-title">
       <div className="transcript-header"><div className="transcript-title"><Image name="transcript-document.svg" /><h2 id="transcript-title">あなたの回答（リアルタイム文字起こし）</h2></div>
         <div className="record-status"><span className={"status-dot " + (recording ? "is-recording" : "is-idle")} /><span>{recording ? "録音中" : "録音待機中"}</span><time>{String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}</time></div>
       </div>
-      <div className="transcript-panel"><Image name="waveform.svg" className="waveform" /><textarea aria-label="あなたの回答" maxLength={activeQuestionSource === "partner" ? ANSWER_TEXT_MAX_LENGTH : undefined} placeholder={recording ? "話した内容を認識しています…" : "録音を開始すると文字起こしが表示されます。ここに直接入力することもできます。"} value={displayTranscript} onChange={(event) => { const value = event.currentTarget.value; transcriptRef.current = value; setTranscript(value); setPartial(""); setAnswer(value); if (activeQuestionSource === "partner" && hasActiveQuestion) { manualEditRef.current = true; setAnswerSaved(false); setAnswerNeedsSave(false); } }} /></div>
+      <div className="transcript-panel"><Image name="waveform.svg" className="waveform" /><textarea aria-label="あなたの回答" readOnly={savingAnswer || actionBusy} maxLength={activeQuestionSource === "partner" ? ANSWER_TEXT_MAX_LENGTH : undefined} placeholder={recording ? "話した内容を認識しています…" : "録音を開始すると文字起こしが表示されます。ここに直接入力することもできます。"} value={displayTranscript} onChange={(event) => { const value = event.currentTarget.value; transcriptRef.current = value; setTranscript(value); setPartial(""); setAnswer(value); if (activeQuestionSource === "partner" && hasActiveQuestion) { manualEditRef.current = true; setAnswerSaved(false); setAnswerNeedsSave(false); } }} /></div>
       <div className="transcript-live-meta" aria-live="polite">{metrics && <span>話速 {metrics.wpm ?? "—"} 字/分 · フィラー {metrics.fillerCount}回</span>}{acknowledgement && <span>相手の相づち: {acknowledgement}</span>}{speechError && <span className="rtc-error">{speechError}</span>}</div>
       <div className="practice-controls">
         {!recording ? <button className="control-button control-primary" type="button" disabled={loadingSession || actionBusy || startingAnswer || savingAnswer || sessionId === null || !hasActiveQuestion} onClick={() => void (answerNeedsSave ? stopAnswer(manualEditRef.current && activeQuestionSource === "partner" ? transcript : undefined) : startAnswer()).catch((error: unknown) => notify(error instanceof Error ? error.message : "録音を開始できませんでした。"))}><span className="record-icon"><i /></span>{savingAnswer ? "保存中…" : startingAnswer ? "準備中…" : answerNeedsSave ? "回答を保存し直す" : answerSaved ? "回答を録り直す" : "録音を開始"}</button> : <button className="control-button control-primary recording-stop" type="button" disabled={savingAnswer} onClick={() => void stopAnswer(manualEditRef.current && activeQuestionSource === "partner" ? transcript : undefined).catch((error: unknown) => notify(error instanceof Error ? error.message : "録音を停止できませんでした。"))}><span className="record-icon"><i /></span>{savingAnswer ? "保存中…" : "録音を停止"}</button>}
         <button className="control-button" type="button" disabled={!recording} onClick={() => media.recorderState === "paused" ? media.resumeRecording() : media.pauseRecording()}><Image name="pause.svg" />{media.recorderState === "paused" ? "再開" : "一時停止"}</button>
         <button className="control-button control-next" type="button" disabled={loadingSession || actionBusy || startingAnswer || (activeQuestionSource === "partner" && !hasActiveQuestion)} onClick={() => void goNext()}><Image name="next.svg" />{activeQuestionSource === "partner" ? "次の質問を待つ" : "次の質問"}</button>
-        <button className="control-button" type="button" disabled={loadingSession || actionBusy || startingAnswer} onClick={() => void finishPractice()}><Image name="end.svg" />練習を終了</button>
+        <button className="control-button" type="button" disabled={loadingSession || actionBusy || startingAnswer || savingAnswer} onClick={() => void finishPractice()}><Image name="end.svg" />練習を終了</button>
       </div>
       {answerNeedsSave && <p className="capture-error" role="alert">回答を保存できませんでした。録音し直さず、「回答を保存し直す」を押してください。</p>}
     </section>
     <div className="practice-actions">
       <button className="action-card" type="button" onClick={hint}><span className="action-icon help-icon">？</span><span><strong>ヒントを見る</strong><small>覚えておきたいこと・ESの要点</small></span></button>
-      <button className="action-card summary-action" type="button" onClick={() => void finishPractice()} disabled={actionBusy}><span className="action-icon summary-icon"><i /><i /><i /></span><span><strong>要約・振り返り</strong><small>回答内容を保存して振り返る</small></span></button>
+      <button className="action-card summary-action" type="button" onClick={() => void finishPractice()} disabled={loadingSession || actionBusy || startingAnswer || savingAnswer || sessionId === null}><span className="action-icon summary-icon"><i /><i /><i /></span><span><strong>要約・振り返り</strong><small>回答内容を保存して振り返る</small></span></button>
     </div>
   </section>;
 }

@@ -7,11 +7,12 @@ const connectionLabels: Record<PeerConnectionStatus, string> = {
   new: "未接続", connecting: "接続中", connected: "接続済み", disconnected: "切断されました", failed: "接続できませんでした", closed: "終了しました",
 };
 
-export function HostRtcPanel({ question, questionIndex, questionSource, questionReady, stream, acquireMedia, startRecording, stopRecording, releaseMedia, onAcknowledgement, onPartnerQuestion }: {
+export function HostRtcPanel({ question, questionIndex, questionSource, questionReady, canStartCall, stream, acquireMedia, startRecording, stopRecording, releaseMedia, onAcknowledgement, onPartnerQuestion }: {
   question: string;
   questionIndex: number;
   questionSource: QuestionSource;
   questionReady: boolean;
+  canStartCall: boolean;
   stream: MediaStream | null;
   acquireMedia: (video?: boolean) => Promise<MediaStream>;
   startRecording: (stream?: MediaStream) => Promise<void>;
@@ -35,6 +36,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
   const questionRef = useRef({ id: String(questionIndex), text: question });
   const localStreamRef = useRef<MediaStream | null>(null);
   const recordingStartedRef = useRef(false);
+  const recordingStartedQuestionRef = useRef("");
   const autoStartRecordingRef = useRef(true);
   const autoStartNextCallRef = useRef(true);
   const startAttemptRef = useRef(0);
@@ -46,6 +48,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
   const recordingStopRef = useRef<Promise<void> | null>(null);
   const startRecordingIfReadyRef = useRef<() => void>(() => undefined);
   const partnerQuestionRef = useRef(onPartnerQuestion);
+  const partnerQuestionResultsRef = useRef(new Map<string, { promise: Promise<Extract<RoomMessage, { type: "partner-question-result" }>["result"]>; settled: boolean }>());
   const startRecordingRef = useRef(startRecording);
   const stopRecordingRef = useRef(stopRecording);
   const releaseMediaRef = useRef(releaseMedia);
@@ -62,6 +65,11 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
     statusRef.current = status;
   }, [onPartnerQuestion, questionReady, questionSource, releaseMedia, startRecording, status, stopRecording]);
   useEffect(() => {
+    const nextQuestionKey = `${questionSource}:${questionIndex}`;
+    if (recordingStartedQuestionRef.current !== nextQuestionKey) {
+      recordingStartedQuestionRef.current = nextQuestionKey;
+      recordingStartedRef.current = false;
+    }
     questionRef.current = { id: String(questionIndex), text: question };
     if (status !== "connected") return;
     peerRef.current?.send({ type: "question-source", source: questionSource });
@@ -71,17 +79,22 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
   }, [question, questionIndex, questionReady, questionSource, status]);
   useEffect(() => {
     if (status === "connected" && questionReady) startRecordingIfReadyRef.current();
-  }, [questionReady, status]);
+  }, [questionIndex, questionReady, questionSource, status]);
   useEffect(() => () => {
     startAttemptRef.current += 1;
     peerRef.current?.close();
     void (async () => {
       await recordingStartRef.current?.catch(() => undefined);
       await stopRecordingRef.current();
-    })();
+    })().catch(() => undefined);
   }, []);
 
   startRecordingIfReadyRef.current = () => {
+    const questionKey = `${questionSourceRef.current}:${questionRef.current.id}`;
+    if (recordingStartedQuestionRef.current !== questionKey) {
+      recordingStartedQuestionRef.current = questionKey;
+      recordingStartedRef.current = false;
+    }
     if (!autoStartRecordingRef.current || statusRef.current !== "connected" || !questionReadyRef.current || recordingStartedRef.current || recordingStopRef.current) return;
     const local = localStreamRef.current;
     if (!local) return;
@@ -98,20 +111,37 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
     const respond = (result: Extract<RoomMessage, { type: "partner-question-result" }>["result"]) => {
       peer.send({ type: "partner-question-result", requestId: message.requestId, result });
     };
-    if (questionSourceRef.current !== "partner") {
-      respond({ ok: false, error: "この練習ではアプリが質問を出します。" });
-      return;
+    let cached = partnerQuestionResultsRef.current.get(message.requestId);
+    if (!cached) {
+      const promise = (async () => {
+        if (questionSourceRef.current !== "partner") return { ok: false as const, error: "この練習ではアプリが質問を出します。" };
+        try {
+          const result = await partnerQuestionRef.current(message.text);
+          return { ok: true as const, turnId: result.turnId, seq: result.seq };
+        } catch (reason) {
+          const detail = reason instanceof Error ? reason.message : "質問を登録できませんでした。";
+          return { ok: false as const, error: detail.slice(0, 500) || "質問を登録できませんでした." };
+        }
+      })();
+      cached = { promise, settled: false };
+      partnerQuestionResultsRef.current.set(message.requestId, cached);
+      void promise.then(() => {
+        if (!cached) return;
+        cached.settled = true;
+        if (partnerQuestionResultsRef.current.size <= 100) return;
+        const oldestSettled = [...partnerQuestionResultsRef.current.entries()].find(([id, entry]) => id !== message.requestId && entry.settled);
+        if (oldestSettled) partnerQuestionResultsRef.current.delete(oldestSettled[0]);
+      });
     }
-    void partnerQuestionRef.current(message.text).then((result) => {
-      respond({ ok: true, turnId: result.turnId, seq: result.seq });
-    }).catch((reason: unknown) => {
-      const detail = reason instanceof Error ? reason.message : "質問を登録できませんでした。";
-      respond({ ok: false, error: detail.slice(0, 500) || "質問を登録できませんでした。" });
-    });
+    void cached.promise.then(respond);
   };
 
   const startCall = async () => {
     if (isStarting || startInFlightRef.current) return;
+    if (!canStartCall) {
+      setError("回答の録音・保存が終わってから接続を開始してください。");
+      return;
+    }
     startInFlightRef.current = true;
     const attempt = ++startAttemptRef.current;
     let local: MediaStream | null = null;
@@ -209,6 +239,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
       await stopRecording();
     } finally {
       recordingStartedRef.current = false;
+      recordingStartedQuestionRef.current = "";
       localStreamRef.current = null;
       setRemoteStream(null);
       setOfferCode("");
@@ -229,7 +260,16 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
       autoStartNextCallRef.current = false;
       setStatus("new");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "接続を終了できませんでした。");
+      setError(reason instanceof Error ? `${reason.message} 回答は「回答を保存し直す」から再試行できます。` : "回答を保存できませんでした。回答を保存し直してください。");
+    }
+  };
+
+  const handleEndCall = async () => {
+    setError("");
+    try {
+      await endCall();
+    } catch (reason) {
+      setError(reason instanceof Error ? `${reason.message} 回答は「回答を保存し直す」から再試行できます。` : "回答を保存できませんでした。回答を保存し直してください。");
     }
   };
 
@@ -239,9 +279,9 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
       <div className="rtc-video-card"><video ref={localVideoRef} autoPlay muted playsInline aria-label="あなたのカメラ映像" />{!stream && <div className="rtc-video-placeholder"><span>あなた</span><small>同意後にカメラが起動します</small></div>}<span className="rtc-video-label">あなた</span></div>
       <div className="rtc-video-card"><video ref={remoteVideoRef} autoPlay playsInline aria-label="面接相手の映像" />{!remoteStream && <div className="rtc-video-placeholder"><span>{status === "disconnected" || status === "failed" ? "相手との接続が切れました" : "面接相手の映像を待っています"}</span><small>相手が接続すると表示されます</small></div>}<span className="rtc-video-label">面接相手</span></div>
     </div>
-    {status === "connected" ? <div className="host-connected-tools"><div className="partner-question"><small>相手に表示中の質問</small><strong>{question}</strong></div><div className="acknowledgement-status"><span>相手の相づち</span><strong>{lastAck || "まだありません"}</strong></div><button className="button button-outline" type="button" onClick={() => void endCall()}>接続を終了</button></div> : <>
-      {!offerCode && <div className="rtc-consent-box"><strong>開始前に同意してください</strong><label><input type="checkbox" checked={consentVideo} onChange={(event) => setConsentVideo(event.currentTarget.checked)} /> 自分のカメラ映像を面接相手に送信する</label><label><input type="checkbox" checked={consentAudio} onChange={(event) => setConsentAudio(event.currentTarget.checked)} /> 自分のマイク音声を面接相手に送信する</label><p>マイク音声は文字起こしにも使います。音声・映像ファイルは保存しません。</p><button className="button button-primary" type="button" disabled={!consentVideo || !consentAudio || isStarting} onClick={() => void startCall()}>{isStarting ? "準備中…" : "同意して接続コードを作る"}</button></div>}
-      {offerCode && <div className="rtc-signaling-grid"><label><strong>1. 招待コード</strong><small>面接相手用画面にコピーして共有してください。</small><textarea readOnly value={offerCode} onFocus={(event) => event.currentTarget.select()} /></label><label><strong>2. 相手の回答コード</strong><small>相手が作成した回答コードを貼り付けます。</small><textarea value={answerCode} onChange={(event) => setAnswerCode(event.currentTarget.value)} placeholder="回答コードをここに貼り付け" /></label><div className="rtc-signaling-actions"><button className="button button-primary" type="button" disabled={!answerCode.trim()} onClick={() => void acceptAnswer()}>回答コードで接続</button><button className="button button-outline" type="button" onClick={() => void window.jobuhan.window.openJoin()}>相手用画面を開く</button><button className="button button-outline" type="button" onClick={() => void endCall()}>キャンセル</button></div></div>}
+    {status === "connected" ? <div className="host-connected-tools"><div className="partner-question"><small>相手に表示中の質問</small><strong>{question}</strong></div><div className="acknowledgement-status"><span>相手の相づち</span><strong>{lastAck || "まだありません"}</strong></div><button className="button button-outline" type="button" onClick={() => void handleEndCall()}>接続を終了</button></div> : <>
+      {!offerCode && <div className="rtc-consent-box"><strong>開始前に同意してください</strong><label><input type="checkbox" checked={consentVideo} onChange={(event) => setConsentVideo(event.currentTarget.checked)} /> 自分のカメラ映像を面接相手に送信する</label><label><input type="checkbox" checked={consentAudio} onChange={(event) => setConsentAudio(event.currentTarget.checked)} /> 自分のマイク音声を面接相手に送信する</label><p>マイク音声は文字起こしにも使います。音声・映像ファイルは保存しません。</p><button className="button button-primary" type="button" disabled={!consentVideo || !consentAudio || isStarting || !canStartCall} onClick={() => void startCall()}>{isStarting ? "準備中…" : "同意して接続コードを作る"}</button></div>}
+      {offerCode && <div className="rtc-signaling-grid"><label><strong>1. 招待コード</strong><small>面接相手用画面にコピーして共有してください。</small><textarea readOnly value={offerCode} onFocus={(event) => event.currentTarget.select()} /></label><label><strong>2. 相手の回答コード</strong><small>相手が作成した回答コードを貼り付けます。</small><textarea value={answerCode} onChange={(event) => setAnswerCode(event.currentTarget.value)} placeholder="回答コードをここに貼り付け" /></label><div className="rtc-signaling-actions"><button className="button button-primary" type="button" disabled={!answerCode.trim()} onClick={() => void acceptAnswer()}>回答コードで接続</button><button className="button button-outline" type="button" onClick={() => void window.jobuhan.window.openJoin()}>相手用画面を開く</button><button className="button button-outline" type="button" onClick={() => void handleEndCall()}>キャンセル</button></div></div>}
       {(status === "disconnected" || status === "failed" || status === "closed") && <button className="button button-outline" type="button" onClick={() => void retryCall()}>接続をやり直す</button>}
     </>}
     {error && <p className="rtc-error" role="alert">{error}</p>}

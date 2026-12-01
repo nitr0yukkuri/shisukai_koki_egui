@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { InterviewPeer, type PeerConnectionStatus } from "./InterviewPeer";
 import type { RoomMessage } from "./protocol";
 import type { QuestionSource } from "../shared/types";
@@ -28,17 +28,25 @@ export default function JoinApp() {
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const questionRef = useRef<typeof question>(null);
+  const questionSourceRef = useRef<QuestionSource | null>(null);
   const pendingQuestionRef = useRef<{ id: string; text: string } | null>(null);
+  const pendingQuestionTimerRef = useRef<number | null>(null);
   const joinAttemptRef = useRef(0);
+
+  const clearPendingQuestionTimer = useCallback(() => {
+    if (pendingQuestionTimerRef.current !== null) window.clearTimeout(pendingQuestionTimerRef.current);
+    pendingQuestionTimerRef.current = null;
+  }, []);
 
   useEffect(() => { questionRef.current = question; }, [question]);
   useEffect(() => { if (localVideoRef.current) localVideoRef.current.srcObject = localStream; }, [localStream]);
   useEffect(() => { if (remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStream; }, [remoteStream]);
   useEffect(() => () => {
     joinAttemptRef.current += 1;
+    clearPendingQuestionTimer();
     peerRef.current?.close();
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
-  }, []);
+  }, [clearPendingQuestionTimer]);
 
   const join = async () => {
     if (waiting) return;
@@ -68,10 +76,16 @@ export default function JoinApp() {
         onMessage: (message: RoomMessage) => {
           if (attempt !== joinAttemptRef.current) return;
           if (message.type === "question-source") {
+            if (questionSourceRef.current === message.source) return;
+            questionSourceRef.current = message.source;
             setQuestionSource(message.source);
             setQuestion(null);
             setPartnerQuestion("");
+            pendingQuestionRef.current = null;
+            setPendingQuestionId(null);
+            clearPendingQuestionTimer();
             setNotice("");
+            setError("");
             return;
           }
           if (message.type === "question") {
@@ -82,10 +96,11 @@ export default function JoinApp() {
           const pending = pendingQuestionRef.current;
           if (!pending || pending.id !== message.requestId) return;
           pendingQuestionRef.current = null;
+          clearPendingQuestionTimer();
           setPendingQuestionId(null);
           if (message.result.ok) {
             setPartnerQuestion(pending.text);
-            setPartnerQuestionDraft("");
+            setPartnerQuestionDraft((current) => current === pending.text ? "" : current);
             setError("");
             setNotice("質問を面接練習中の人に送りました。");
           } else {
@@ -131,18 +146,31 @@ export default function JoinApp() {
 
   const sendPartnerQuestion = () => {
     const text = partnerQuestionDraft.trim();
-    if (!text || status !== "connected" || pendingQuestionRef.current) return;
-    const id = crypto.randomUUID();
-    pendingQuestionRef.current = { id, text };
+    if (!text || status !== "connected" || pendingQuestionId !== null) return;
+    const pending = pendingQuestionRef.current;
+    if (pending && pending.text !== text) {
+      setError("前の質問の結果を確認できていません。同じ質問を再送してください。");
+      return;
+    }
+    const id = pending?.id ?? crypto.randomUUID();
+    pendingQuestionRef.current = pending ?? { id, text };
     setPendingQuestionId(id);
     setError("");
     setNotice("質問を送信しています…");
     if (!peerRef.current?.send({ type: "partner-question", requestId: id, text })) {
-      pendingQuestionRef.current = null;
       setPendingQuestionId(null);
+      clearPendingQuestionTimer();
       setNotice("");
       setError("接続を確認して、もう一度お試しください。");
+      return;
     }
+    clearPendingQuestionTimer();
+    pendingQuestionTimerRef.current = window.setTimeout(() => {
+      if (pendingQuestionRef.current?.id !== id) return;
+      pendingQuestionTimerRef.current = null;
+      setPendingQuestionId(null);
+      setNotice("応答が届きませんでした。質問が登録されているか確認し、未登録なら同じ質問を再送してください。");
+    }, 15_000);
   };
 
   const endSession = () => {
@@ -158,9 +186,11 @@ export default function JoinApp() {
     setPartnerQuestion("");
     setPartnerQuestionDraft("");
     pendingQuestionRef.current = null;
+    clearPendingQuestionTimer();
     setPendingQuestionId(null);
     setAnswerCode("");
     setStatus("closed");
+    questionSourceRef.current = null;
     setConsentVideo(false);
     setConsentAudio(false);
   };
