@@ -1,9 +1,8 @@
-import { logs } from "../app/data";
 import type { LogEntry } from "../app/types";
 import { Image } from "../components/Image";
 
-export function HistoryPage({ newest, setNewest, open }: {
-  newest: boolean; setNewest: (value: boolean) => void; open: (entry: LogEntry) => void;
+export function HistoryPage({ logs, newest, setNewest, open }: {
+  logs: LogEntry[]; newest: boolean; setNewest: (value: boolean) => void; open: (entry: LogEntry) => void;
 }) {
   const ordered = newest ? logs : [...logs].reverse();
   return <section className="history-view">
