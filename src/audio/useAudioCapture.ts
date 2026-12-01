@@ -15,6 +15,7 @@ export function useAudioCapture() {
   const startedAtRef = useRef(0);
   const targetRef = useRef<RecordingTarget | null>(null);
   const pendingChunksRef = useRef(Promise.resolve());
+  const stopPromiseRef = useRef<Promise<void> | null>(null);
   const [recorderState, setRecorderState] = useState<"inactive" | "recording" | "paused">("inactive");
 
   const acquireMedia = useCallback(async (video = false) => {
@@ -42,6 +43,7 @@ export function useAudioCapture() {
   const startRecording = useCallback((target: RecordingTarget, source = streamRef.current) => {
     if (!source?.getAudioTracks().length) throw new Error("マイクが利用できません。");
     if (typeof MediaRecorder === "undefined") throw new Error("この端末では音声録音を利用できません。");
+    if (stopPromiseRef.current) throw new Error("録音の停止処理が終わるまでお待ちください。");
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
       throw new Error("すでに録音中です。");
     }
@@ -66,23 +68,36 @@ export function useAudioCapture() {
     recorder.start(700);
   }, []);
 
-  const stopRecording = useCallback(() => new Promise<void>((resolve) => {
+  const stopRecording = useCallback(() => {
+    if (stopPromiseRef.current) return stopPromiseRef.current;
     const recorder = recorderRef.current;
-    if (!recorder || recorder.state === "inactive") {
-      targetRef.current = null;
-      resolve();
-      return;
-    }
-    recorder.addEventListener("stop", () => {
-      recorderRef.current = null;
-      targetRef.current = null;
-      void pendingChunksRef.current.catch(() => undefined).then(() => {
+    const stopping = (async () => {
+      try {
+        if (recorder && recorder.state !== "inactive") {
+          await new Promise<void>((resolve, reject) => {
+            recorder.addEventListener("stop", resolve, { once: true });
+            try {
+              if (recorder.state !== "inactive") recorder.stop();
+              else resolve();
+            } catch (error) {
+              reject(error);
+            }
+          });
+        }
+        await pendingChunksRef.current.catch(() => undefined);
+      } finally {
+        if (recorderRef.current === recorder) recorderRef.current = null;
+        targetRef.current = null;
         setRecorderState("inactive");
-        resolve();
-      });
-    }, { once: true });
-    recorder.stop();
-  }), []);
+      }
+    })();
+    let shared: Promise<void>;
+    shared = stopping.finally(() => {
+      if (stopPromiseRef.current === shared) stopPromiseRef.current = null;
+    });
+    stopPromiseRef.current = shared;
+    return shared;
+  }, []);
 
   const pauseRecording = useCallback(() => {
     const recorder = recorderRef.current;
@@ -94,17 +109,23 @@ export function useAudioCapture() {
     if (recorder?.state === "paused") recorder.resume();
   }, []);
 
-  const releaseMedia = useCallback(() => {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
+  const releaseMedia = useCallback((expectedStream?: MediaStream) => {
+    const current = streamRef.current;
+    if (expectedStream && current !== expectedStream) {
+      expectedStream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     setStream(null);
   }, []);
 
   useEffect(() => () => {
-    const recorder = recorderRef.current;
-    if (recorder && recorder.state !== "inactive") recorder.stop();
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-  }, []);
+    void stopRecording().finally(() => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    });
+  }, [stopRecording]);
 
   return { stream, recorderState, acquireMedia, startRecording, stopRecording, pauseRecording, resumeRecording, releaseMedia };
 }

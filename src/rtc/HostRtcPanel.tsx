@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { InterviewPeer, type PeerConnectionStatus } from "./InterviewPeer";
 import type { RoomMessage } from "./protocol";
+import type { PartnerQuestionStarted, QuestionSource } from "../shared/types";
 
 const connectionLabels: Record<PeerConnectionStatus, string> = {
   new: "未接続", connecting: "接続中", connected: "接続済み", disconnected: "切断されました", failed: "接続できませんでした", closed: "終了しました",
 };
 
-export function HostRtcPanel({ question, questionIndex, stream, acquireMedia, startRecording, stopRecording, releaseMedia, onAcknowledgement }: {
+export function HostRtcPanel({ question, questionIndex, questionSource, questionReady, stream, acquireMedia, startRecording, stopRecording, releaseMedia, onAcknowledgement, onPartnerQuestion }: {
   question: string;
   questionIndex: number;
+  questionSource: QuestionSource;
+  questionReady: boolean;
   stream: MediaStream | null;
   acquireMedia: (video?: boolean) => Promise<MediaStream>;
   startRecording: (stream?: MediaStream) => Promise<void>;
   stopRecording: () => Promise<void>;
-  releaseMedia: () => void;
+  releaseMedia: (expectedStream?: MediaStream) => void;
   onAcknowledgement: (phrase: string) => void;
+  onPartnerQuestion: (text: string) => Promise<PartnerQuestionStarted>;
 }) {
   const [consentVideo, setConsentVideo] = useState(false);
   const [consentAudio, setConsentAudio] = useState(false);
@@ -31,70 +35,158 @@ export function HostRtcPanel({ question, questionIndex, stream, acquireMedia, st
   const questionRef = useRef({ id: String(questionIndex), text: question });
   const localStreamRef = useRef<MediaStream | null>(null);
   const recordingStartedRef = useRef(false);
+  const autoStartRecordingRef = useRef(true);
+  const startAttemptRef = useRef(0);
+  const startInFlightRef = useRef(false);
+  const statusRef = useRef(status);
+  const questionSourceRef = useRef(questionSource);
+  const questionReadyRef = useRef(questionReady);
+  const recordingStartRef = useRef<Promise<void> | null>(null);
+  const recordingStopRef = useRef<Promise<void> | null>(null);
+  const startRecordingIfReadyRef = useRef<() => void>(() => undefined);
+  const partnerQuestionRef = useRef(onPartnerQuestion);
   const startRecordingRef = useRef(startRecording);
   const stopRecordingRef = useRef(stopRecording);
   const releaseMediaRef = useRef(releaseMedia);
 
   useEffect(() => { if (localVideoRef.current) localVideoRef.current.srcObject = stream; }, [stream]);
   useEffect(() => { if (remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStream; }, [remoteStream]);
-  useEffect(() => { startRecordingRef.current = startRecording; stopRecordingRef.current = stopRecording; releaseMediaRef.current = releaseMedia; }, [releaseMedia, startRecording, stopRecording]);
+  useEffect(() => {
+    startRecordingRef.current = startRecording;
+    stopRecordingRef.current = stopRecording;
+    releaseMediaRef.current = releaseMedia;
+    partnerQuestionRef.current = onPartnerQuestion;
+    questionSourceRef.current = questionSource;
+    questionReadyRef.current = questionReady;
+    statusRef.current = status;
+  }, [onPartnerQuestion, questionReady, questionSource, releaseMedia, startRecording, status, stopRecording]);
   useEffect(() => {
     questionRef.current = { id: String(questionIndex), text: question };
-    if (status === "connected") peerRef.current?.send({ type: "question", id: String(questionIndex), index: questionIndex, text: question });
-  }, [question, questionIndex, status]);
+    if (status !== "connected") return;
+    peerRef.current?.send({ type: "question-source", source: questionSource });
+    if (questionSource === "app" && questionReady) {
+      peerRef.current?.send({ type: "question", id: String(questionIndex), index: questionIndex, text: question });
+    }
+  }, [question, questionIndex, questionReady, questionSource, status]);
+  useEffect(() => {
+    if (status === "connected" && questionReady) startRecordingIfReadyRef.current();
+  }, [questionReady, status]);
   useEffect(() => () => {
+    startAttemptRef.current += 1;
     peerRef.current?.close();
-    void stopRecordingRef.current();
-    releaseMediaRef.current();
+    void (async () => {
+      await recordingStartRef.current?.catch(() => undefined);
+      await stopRecordingRef.current();
+    })();
   }, []);
 
+  startRecordingIfReadyRef.current = () => {
+    if (!autoStartRecordingRef.current || statusRef.current !== "connected" || !questionReadyRef.current || recordingStartedRef.current || recordingStopRef.current) return;
+    const local = localStreamRef.current;
+    if (!local) return;
+    recordingStartedRef.current = true;
+    const starting = startRecordingRef.current(local);
+    recordingStartRef.current = starting;
+    void starting.catch((reason: unknown) => {
+      recordingStartedRef.current = false;
+      setError(reason instanceof Error ? reason.message : "録音を開始できませんでした。");
+    }).finally(() => { if (recordingStartRef.current === starting) recordingStartRef.current = null; });
+  };
+
+  const handlePartnerQuestion = (message: Extract<RoomMessage, { type: "partner-question" }>, peer: InterviewPeer) => {
+    const respond = (result: Extract<RoomMessage, { type: "partner-question-result" }>) => {
+      peer.send({ type: "partner-question-result", requestId: message.requestId, result });
+    };
+    if (questionSourceRef.current !== "partner") {
+      respond({ ok: false, error: "この練習ではアプリが質問を出します。" });
+      return;
+    }
+    void partnerQuestionRef.current(message.text).then((result) => {
+      respond({ ok: true, turnId: result.turnId, seq: result.seq });
+    }).catch((reason: unknown) => {
+      const detail = reason instanceof Error ? reason.message : "質問を登録できませんでした。";
+      respond({ ok: false, error: detail.slice(0, 500) || "質問を登録できませんでした。" });
+    });
+  };
+
   const startCall = async () => {
-    if (isStarting) return;
+    if (isStarting || startInFlightRef.current) return;
+    startInFlightRef.current = true;
+    const attempt = ++startAttemptRef.current;
+    let local: MediaStream | null = null;
+    let peer: InterviewPeer | null = null;
+    autoStartRecordingRef.current = true;
     setIsStarting(true);
     setError("");
     try {
-      const local = await acquireMedia(true);
+      local = await acquireMedia(true);
+      if (attempt !== startAttemptRef.current) {
+        local.getTracks().forEach((track) => track.stop());
+        releaseMediaRef.current(local);
+        return;
+      }
       localStreamRef.current = local;
-      const peer = InterviewPeer.createHost(local, {
+      peer = InterviewPeer.createHost(local, {
         onRemoteStream: setRemoteStream,
         onStatus: (nextStatus) => {
+          statusRef.current = nextStatus;
           setStatus(nextStatus);
           if (nextStatus === "failed" || nextStatus === "closed") setRemoteStream(null);
-          if ((nextStatus === "disconnected" || nextStatus === "failed") && recordingStartedRef.current) {
+          if (nextStatus === "disconnected" || nextStatus === "failed") {
+            autoStartRecordingRef.current = false;
             recordingStartedRef.current = false;
-            void stopRecordingRef.current().finally(() => {
-              localStreamRef.current = null;
-              releaseMediaRef.current();
+            const starting = recordingStartRef.current;
+            const stopping = Promise.resolve(starting).catch(() => undefined).then(() => stopRecordingRef.current());
+            recordingStopRef.current = stopping;
+            void stopping.catch((reason: unknown) => {
+              setError(reason instanceof Error ? reason.message : "録音を停止できませんでした。");
+            }).finally(() => {
+              if (recordingStopRef.current === stopping) recordingStopRef.current = null;
+              if (statusRef.current === "connected") startRecordingIfReadyRef.current();
             });
           }
-          if (nextStatus === "connected" && !recordingStartedRef.current && localStreamRef.current) {
-            recordingStartedRef.current = true;
-            void startRecordingRef.current(localStreamRef.current).catch((reason: unknown) => {
-              recordingStartedRef.current = false;
-              setError(reason instanceof Error ? reason.message : "録音を開始できませんでした。");
-            });
-          }
+          if (nextStatus === "connected") startRecordingIfReadyRef.current();
         },
         onInvalidMessage: () => setError("相手から受け取ったデータの形式を確認できませんでした。"),
         onMessage: (message: RoomMessage) => {
-          if (message.type !== "acknowledgement" || message.questionId !== questionRef.current.id) return;
-          setLastAck(message.phrase);
-          onAcknowledgement(message.phrase);
+          if (message.type === "acknowledgement" && message.questionId === questionRef.current.id) {
+            setLastAck(message.phrase);
+            onAcknowledgement(message.phrase);
+          } else if (message.type === "partner-question") {
+            handlePartnerQuestion(message, peer!);
+          }
         },
       });
       peerRef.current = peer;
-      setOfferCode(await peer.createOfferCode());
+      const offer = await peer.createOfferCode();
+      if (attempt !== startAttemptRef.current) {
+        peer.close();
+        local.getTracks().forEach((track) => track.stop());
+        if (peerRef.current === peer) peerRef.current = null;
+        if (localStreamRef.current === local) localStreamRef.current = null;
+        releaseMediaRef.current(local);
+        return;
+      }
+      setOfferCode(offer);
     } catch (reason) {
-      peerRef.current?.close();
-      peerRef.current = null;
-      setOfferCode("");
-      setRemoteStream(null);
-      await stopRecording();
-      recordingStartedRef.current = false;
-      localStreamRef.current = null;
-      releaseMedia();
-      setError(reason instanceof Error ? reason.message : "接続を開始できませんでした。");
-    } finally { setIsStarting(false); }
+      peer?.close();
+      if (peerRef.current === peer) peerRef.current = null;
+      if (local) {
+        local.getTracks().forEach((track) => track.stop());
+        if (localStreamRef.current === local) localStreamRef.current = null;
+        releaseMediaRef.current(local);
+      }
+      if (attempt === startAttemptRef.current) {
+        setOfferCode("");
+        setRemoteStream(null);
+        await stopRecordingRef.current();
+        recordingStartedRef.current = false;
+        setError(reason instanceof Error ? reason.message : "接続を開始できませんでした。");
+      }
+    } finally {
+      startInFlightRef.current = false;
+      if (attempt === startAttemptRef.current) setIsStarting(false);
+    }
   };
 
   const acceptAnswer = async () => {
@@ -106,9 +198,12 @@ export function HostRtcPanel({ question, questionIndex, stream, acquireMedia, st
   };
 
   const endCall = async () => {
+    startAttemptRef.current += 1;
+    const endingStream = localStreamRef.current;
     peerRef.current?.close();
     peerRef.current = null;
     try {
+      await recordingStartRef.current?.catch(() => undefined);
       await stopRecording();
     } finally {
       recordingStartedRef.current = false;
@@ -117,10 +212,11 @@ export function HostRtcPanel({ question, questionIndex, stream, acquireMedia, st
       setOfferCode("");
       setAnswerCode("");
       setLastAck("");
+      statusRef.current = "closed";
       setStatus("closed");
       setConsentAudio(false);
       setConsentVideo(false);
-      releaseMedia();
+      releaseMedia(endingStream ?? undefined);
     }
   };
 

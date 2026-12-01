@@ -86,12 +86,17 @@ export class InterviewPeer {
 
   send(message: RoomMessage): boolean {
     if (!this.channel) return false;
-    if (this.channel.readyState !== "open") {
+    if (this.channel.readyState === "connecting") {
       this.queuedMessages.push(message);
       return true;
     }
-    this.channel.send(JSON.stringify(message));
-    return true;
+    if (this.channel.readyState !== "open") return false;
+    try {
+      this.channel.send(JSON.stringify(message));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   close(): void {

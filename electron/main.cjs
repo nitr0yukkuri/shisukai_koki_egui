@@ -1,6 +1,7 @@
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { app, BrowserWindow, ipcMain, session } = require("electron");
+const { isAllowedMediaDocument, isAllowedMediaOrigin } = require("./media-permissions.cjs");
 
 if (require("electron-squirrel-startup")) return;
 
@@ -75,19 +76,27 @@ function createWindow(isJoin = false) {
   return window;
 }
 
-function isTrustedAppContents(contents) {
-  return [mainWindow, joinWindow].some((window) => window && !window.isDestroyed() && contents === window.webContents);
+function getTrustedAppWindow(contents) {
+  return [
+    { window: mainWindow, isJoin: false },
+    { window: joinWindow, isJoin: true },
+  ].find(({ window }) => window && !window.isDestroyed() && contents === window.webContents);
+}
+
+function getExpectedMediaDocumentUrl(contents) {
+  const owner = getTrustedAppWindow(contents);
+  if (!owner) return undefined;
+  const devServerUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
+  const route = owner.isJoin ? "/join.html" : "/";
+  if (devServerUrl) return new URL(route, devServerUrl).toString();
+  const entryPath = path.join(__dirname, owner.isJoin ? "../dist/join.html" : "../dist/index.html");
+  return pathToFileURL(entryPath).toString();
 }
 
 function mayUseMedia(contents, permission, details) {
-  if (!isTrustedAppContents(contents) || !["media", "camera", "microphone"].includes(permission)) return false;
+  if (!getTrustedAppWindow(contents) || !["media", "camera", "microphone"].includes(permission)) return false;
   const requestedUrl = details?.requestingUrl;
-  if (requestedUrl) {
-    try {
-      const url = new URL(requestedUrl);
-      if (app.isPackaged ? url.protocol !== "file:" : url.origin !== "http://127.0.0.1:5173") return false;
-    } catch { return false; }
-  }
+  if (requestedUrl && !isAllowedMediaDocument(getExpectedMediaDocumentUrl(contents), requestedUrl)) return false;
   const mediaTypes = details?.mediaTypes;
   return !Array.isArray(mediaTypes) || mediaTypes.length === 0 || mediaTypes.every((type) => type === "audio" || type === "video");
 }
@@ -118,14 +127,9 @@ function registerMediaPermissionHandlers() {
     callback(mayUseMedia(contents, permission, details));
   });
   appSession.setPermissionCheckHandler((contents, permission, requestingOrigin, details) => {
-    if (!mayUseMedia(contents, permission, details)) return false;
-    if (requestingOrigin) {
-      try {
-        const origin = new URL(requestingOrigin);
-        return app.isPackaged ? origin.protocol === "file:" : origin.origin === "http://127.0.0.1:5173";
-      } catch { return false; }
-    }
-    return true;
+    const expectedUrl = getExpectedMediaDocumentUrl(contents);
+    return mayUseMedia(contents, permission, details)
+      && (!requestingOrigin || isAllowedMediaOrigin(expectedUrl, requestingOrigin, details?.requestingUrl));
   });
 }
 

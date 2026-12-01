@@ -1,555 +1,74 @@
-:root {
-  font-family: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
-  color: #18392c;
-  background: #eaf4f1;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  --forest: #0d3f35;
-  --accent: #1e7149;
-  --muted: #607668;
-  --canvas: #f7f7ea;
-  --sage: #eaf2e6;
-  --border: #d6e4ce;
-}
-
-* { box-sizing: border-box; }
-html, body, #root { width: 100%; height: 100%; margin: 0; }
-body { min-width: 760px; min-height: 620px; overflow: hidden; }
-button, textarea { color: inherit; font: inherit; }
-button { cursor: pointer; }
-button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outline-offset: 2px; }
-
-.app-frame {
-  display: flex; width: 100%; height: 100%; min-width: 760px; min-height: 620px;
-  overflow: hidden; border: 1px solid #c7d8d5; border-radius: 16px;
-  background: var(--canvas); box-shadow: 0 10px 26px rgb(13 46 36 / 10%);
-}
-.sidebar {
-  position: relative; z-index: 2; flex: 0 0 199px; height: 100%; padding: 18px 10px 12px;
-  overflow: hidden; border-radius: 15px 0 0 15px; background: var(--forest); color: white;
-}
-.brand-lockup { display: flex; align-items: center; gap: 9px; height: 52px; padding: 0 5px; color: white; font-size: 22px; font-weight: 800; letter-spacing: .03em; }
-.brand-leaf { flex: 0 0 36px; width: 36px; height: 36px; object-fit: contain; }
-.sidebar-divider { height: 1px; margin: 12px 8px 27px; background: #28554a; }
-.side-navigation { display: grid; gap: 10px; }
-.nav-item { display: flex; align-items: center; gap: 13px; width: 100%; height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: white; text-align: left; font-size: 15px; font-weight: 600; transition: background-color 120ms ease; }
-.nav-item:hover, .nav-item.is-active { background: #2b7455; }
-.nav-icon { flex: 0 0 25px; width: 25px; height: 25px; object-fit: contain; }
-.weekly-progress { position: absolute; right: 13px; bottom: 18px; left: 13px; height: 122px; padding: 12px; border: 1px solid #2a5b4e; border-radius: 12px; background: #124c3e; }
-.progress-leaf { position: absolute; top: 15px; left: 12px; width: 28px; height: 28px; object-fit: contain; }
-.progress-message { position: absolute; top: 10px; left: 46px; margin: 0; color: white; font-size: 12px; font-weight: 600; line-height: 18px; }
-.progress-track { position: absolute; top: 65px; right: 12px; left: 12px; height: 8px; overflow: hidden; border-radius: 6px; background: #3b6258; }
-.progress-track span { display: block; width: 60%; height: 100%; border-radius: inherit; background: #62c68b; }
-.progress-caption { position: absolute; top: 84px; left: 12px; margin: 0; color: white; font-size: 11px; line-height: 18px; }
-
-.app-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; height: 100%; }
-.app-topbar { display: flex; flex: 0 0 53px; align-items: center; justify-content: space-between; height: 53px; padding-left: 14px; border-bottom: 1px solid #d6e4ce; background: white; -webkit-app-region: drag; user-select: none; }
-.topbar-history-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; margin-right: 10px; -webkit-app-region: no-drag; }
-.topbar-history-controls button { display: grid; width: 24px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #1e7149; font-size: 18px; line-height: 1; }
-.topbar-history-controls button:not(:disabled):hover { background: #eaf2e6; }
-.topbar-history-controls button:disabled { color: #aebbb3; cursor: default; }
-.topbar-context { display: flex; align-items: center; gap: 12px; min-width: 0; color: #18392c; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.topbar-leaf { flex: 0 0 20px; width: 20px; height: 20px; object-fit: contain; }
-.window-controls { display: flex; align-items: stretch; height: 100%; -webkit-app-region: no-drag; }
-.window-controls button { display: grid; width: 46px; height: 100%; place-items: center; border: 0; background: transparent; }
-.window-controls button:hover { background: #f0f4f1; }
-.window-controls button:last-child:hover { background: #c84444; }
-.window-controls img { width: 18px; height: 18px; object-fit: contain; }
-.app-content { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; background: var(--canvas); scrollbar-color: #b7c9bd transparent; scrollbar-width: thin; }
-.page-heading h1 { margin: 0; color: #18392c; font-size: 26px; font-weight: 750; line-height: 1.4; }
-.page-heading p { margin: 5px 0 0; color: #607668; font-size: 13px; line-height: 1.6; }
-
-/* Home */
-.home-view { position: relative; min-height: 100%; padding: 0 48px 30px; overflow: hidden; }
-.home-heading { position: relative; z-index: 1; padding-top: 96px; }
-.home-heading h1 { max-width: 740px; margin: 0; color: #122f29; font-size: 39px; font-weight: 800; letter-spacing: .005em; line-height: 1.4; }
-.heading-underline { display: block; width: 56px; height: 6px; margin: 13px 0 13px 4px; border-radius: 4px; background: #39a970; }
-.home-heading p { margin: 0; color: #526c65; font-size: 15px; line-height: 1.75; }
-.home-brand-logo { position: absolute; z-index: 1; top: 18px; right: 12px; width: 480px; height: 192px; object-fit: cover; object-position: center 50%; }
-.home-card-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 102px; }
-.home-card { min-width: 0; height: 276px; padding: 20px; border: 1px solid #d6e4ce; border-radius: 18px; background: white; box-shadow: 0 9px 22px rgb(13 46 36 / 7%); }
-.start-card { border-color: #bfe6d5; background: #f1faf5; }
-.home-card-intro { position: relative; display: flex; align-items: center; gap: 18px; height: 128px; }
-.home-icon-disc { display: grid; flex: 0 0 88px; width: 88px; height: 88px; place-items: center; border-radius: 50%; background: #d8f3e6; }
-.documents-disc { background: #e6f4ef; }
-.home-card-icon { width: 44px; height: 44px; object-fit: contain; }
-.home-card-copy { min-width: 0; padding-right: 24px; }
-.home-card-copy h2 { margin: 0; color: #122f29; font-size: 22px; font-weight: 750; line-height: 1.45; }
-.home-card-copy p { margin: 7px 0 0; color: #526c65; font-size: 14px; line-height: 1.65; }
-.card-arrow { position: absolute; top: 53px; right: 0; width: 22px; height: 22px; object-fit: contain; }
-.start-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 17px; }
-.button { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: 72px; padding: 8px 12px; border: 1px solid transparent; border-radius: 10px; font-size: 13px; font-weight: 700; transition: background-color 130ms ease, transform 130ms ease; }
-.button:hover { transform: translateY(-1px); }
-.button img { width: 20px; height: 20px; object-fit: contain; }
-.button-primary { background: #096449; color: white; }
-.button-primary:hover { background: #07563e; }
-.button-outline { border-color: #9bbab0; background: white; color: #164c3c; }
-.documents-card { background: white; }
-.button-document { width: 100%; margin-top: 17px; border-color: #82979e; background: white; color: #122f29; font-size: 18px; }
-.button-document:hover { background: #f3f9f6; }
-.home-decoration { position: absolute; right: 0; bottom: 0; left: 0; z-index: 0; height: 130px; pointer-events: none; }
-.wave { position: absolute; bottom: 0; width: 100%; height: 126px; object-fit: fill; }
-.wave-back { height: 130px; }
-.wave-front { height: 120px; }
-.foliage { position: absolute; bottom: 0; object-fit: contain; }
-.foliage-left { left: 0; width: 112px; height: 148px; }
-.foliage-right { right: 0; width: 120px; height: 150px; }
-
-/* Practice */
-.practice-view { position: relative; min-height: 100%; padding: 18px 28px 12px; }
-.practice-heading { height: 80px; }
-.practice-heading p { max-width: 760px; }
-.practice-canvas { height: 336px; margin-top: 14px; padding: 14px; border-radius: 14px; background: #eaf2e6; }
-.canvas-inner { position: relative; display: grid; width: 100%; height: 100%; place-items: center; overflow: hidden; border-radius: 8px; background: #c9d0d9; }
-.question-card { position: absolute; z-index: 1; top: 15px; left: 15px; display: grid; gap: 4px; max-width: min(520px, 72%); padding: 10px 14px; border: 1px solid rgb(255 255 255 / 70%); border-radius: 10px; background: rgb(255 255 255 / 88%); }
-.question-card span { color: var(--accent); font-size: 11px; font-weight: 700; }
-.question-card strong { color: #18392c; font-size: 16px; line-height: 1.45; }
-.avatar-silhouette { position: relative; width: 150px; height: 160px; opacity: .9; }
-.avatar-head { position: absolute; top: 9px; left: 50%; width: 62px; height: 62px; transform: translateX(-50%); border-radius: 24px; background: #758293; }
-.avatar-shoulders { position: absolute; top: 67px; left: 50%; width: 130px; height: 64px; transform: translateX(-50%); border-radius: 34px; background: #758293; }
-.transcript-card { height: 286px; margin-top: 16px; padding: 15px 17px 12px; border: 1px solid var(--border); border-radius: 14px; background: white; }
-.transcript-header { display: flex; align-items: center; justify-content: space-between; height: 24px; margin-bottom: 10px; }
-.transcript-title, .record-status { display: flex; align-items: center; }
-.transcript-title { gap: 9px; min-width: 0; }
-.transcript-title img { width: 22px; height: 22px; object-fit: contain; }
-.transcript-title h2 { overflow: hidden; margin: 0; color: #18392c; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.record-status { flex: 0 0 auto; gap: 7px; color: #9a6f34; font-size: 12px; }
-.status-dot { width: 9px; height: 9px; border-radius: 50%; background: #dca623; }
-.record-status time { margin-left: 8px; color: #607668; }
-.transcript-panel { position: relative; height: 156px; }
-.waveform { position: absolute; top: 50%; left: 12px; z-index: 1; width: 30px; height: 30px; transform: translateY(-50%); object-fit: contain; }
-.transcript-panel textarea { width: 100%; height: 100%; padding: 19px 18px 16px 53px; resize: none; border: 1px solid var(--border); border-radius: 10px; background: #fcfdfc; color: #18392c; font-size: 17px; line-height: 1.7; }
-.practice-controls { display: flex; align-items: center; justify-content: center; gap: 12px; height: 48px; margin-top: 17px; }
-.control-button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 13px; border: 1px solid var(--border); border-radius: 9px; background: #edf1f4; color: #18392c; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.control-button:hover { background: #e4ece8; }
-.control-button img { width: 20px; height: 20px; object-fit: contain; }
-.control-primary { min-width: 220px; border-color: #0d3f35; background: #0d3f35; color: white; }
-.control-primary:hover { background: #124c3e; }
-.record-icon { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: #d64f4f; }
-.record-icon i { width: 9px; height: 9px; border-radius: 2px; background: white; }
-.control-next { color: var(--accent); }
-.practice-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 12px; }
-.action-card { display: flex; align-items: center; gap: 14px; height: 72px; padding: 10px 20px; border: 1px solid var(--border); border-radius: 16px; background: white; text-align: left; }
-.action-card:hover { background: #f4faf6; }
-.action-card > span:last-child { display: grid; gap: 1px; }
-.action-card strong { color: #18392c; font-size: 16px; }
-.action-card small { color: #607668; font-size: 11px; }
-.action-icon { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: var(--sage); color: var(--accent); }
-.help-icon { font-size: 19px; font-weight: 800; }
-.summary-action { border-color: var(--accent); background: var(--accent); }
-.summary-action:hover { background: var(--accent); transform: translateY(-1px); }
-.summary-action strong, .summary-action small { color: white; }
-.summary-icon { align-content: center; gap: 3px; }
-.summary-icon i { width: 18px; height: 2px; border-radius: 1px; background: var(--accent); }
-.summary-icon i:nth-child(2) { width: 13px; }
-.privacy-note { position: absolute; right: 28px; bottom: 1px; left: 28px; margin: 0; color: #607668; font-size: 10px; text-align: center; }
-.solo-interviewer { background: radial-gradient(circle at 50% 45%, #f6faf6 0, #dcebe0 60%, #d1e4d6 100%); }
-.solo-interviewer .question-card { max-width: min(520px, 58%); }
-.interviewer-avatar { width: min(245px, 36%); max-height: 90%; object-fit: contain; filter: drop-shadow(0 12px 16px rgb(13 63 53 / 12%)); }
-.partner-practice-canvas { height: auto; min-height: 430px; padding: 16px; background: #eaf2e6; }
-.partner-practice-canvas .host-rtc-panel { min-width: 0; }
-.partner-practice-canvas .rtc-video-grid { margin-top: 10px; }
-.transcript-live-meta { display: flex; min-height: 16px; justify-content: flex-end; gap: 14px; margin-top: 4px; color: #607668; font-size: 10px; }
-.status-dot.is-recording { background: #d64f4f; animation: recording-pulse 1.2s ease-in-out infinite; }
-.status-dot.is-idle { background: #aab7af; }
-.recording-stop { background: #a43f3b; border-color: #a43f3b; }
-.control-button:disabled { cursor: default; opacity: .55; }
-.summary-action:disabled { cursor: default; opacity: .6; }
-@keyframes recording-pulse { 50% { box-shadow: 0 0 0 5px rgb(214 79 79 / 13%); } }
-
-/* History */
-.history-view { min-width: 920px; min-height: 100%; padding: 18px 28px 28px; }
-.history-heading { height: 84px; }
-.history-heading p { margin-top: 4px; }
-.history-toolbar { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-bottom: 14px; }
-.history-filters { display: flex; gap: 8px; }
-.filter-button { min-width: 78px; height: 32px; padding: 0 18px; border: 1px solid var(--border); border-radius: 18px; background: white; color: #607668; font-size: 12px; font-weight: 600; }
-.filter-button.selected { border-color: var(--accent); background: var(--accent); color: white; }
-.history-meta { display: flex; align-items: center; gap: 24px; color: #87959d; font-size: 11px; }
-.sort-button { display: flex; align-items: center; gap: 7px; border: 0; background: transparent; color: #607668; font-size: 12px; }
-.sort-button img { width: 18px; height: 18px; }
-.history-list { display: grid; gap: 14px; }
-.history-record { display: grid; grid-template-columns: 242px minmax(0, 1fr) 200px; width: 100%; min-height: 144px; padding: 15px 17px; border: 1px solid #dce6e3; border-radius: 14px; background: white; box-shadow: 0 4px 12px rgb(13 46 36 / 6%); text-align: left; transition: border-color 120ms ease, transform 120ms ease; }
-.history-record:hover { transform: translateY(-1px); border-color: #a6d2b8; }
-.history-record.featured { border-color: #b7dec8; background: #fbfefc; }
-.record-person { display: flex; flex-direction: column; align-items: flex-start; border-right: 1px solid #e4ece8; }
-.record-person > time { color: #607668; font-size: 11px; line-height: 18px; }
-.mode-badge { min-width: 62px; margin-top: 8px; padding: 3px 11px; border-radius: 14px; background: #f3f5f4; color: var(--accent); font-size: 10px; line-height: 16px; text-align: center; }
-.mode-badge.partner { background: var(--sage); }
-.record-partner { display: flex; align-items: center; gap: 9px; margin-top: 7px; }
-.partner-avatar { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: var(--sage); color: var(--accent); font-size: 12px; font-weight: 700; }
-.record-partner > span:last-child { display: grid; gap: 2px; }
-.record-partner strong { font-size: 12px; }
-.record-partner small { color: #87959d; font-size: 10px; }
-.record-answer { display: flex; min-width: 0; flex-direction: column; padding: 0 21px; border-right: 1px solid #e4ece8; }
-.record-answer > small { color: #87959d; font-size: 10px; }
-.record-answer > strong { overflow: hidden; margin-top: 5px; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.answer-log-label { display: flex; align-items: center; gap: 5px; margin-top: 7px; color: var(--accent); font-size: 12px; font-weight: 600; }
-.answer-log-label img { width: 16px; height: 16px; }
-.answer-excerpt { display: -webkit-box; overflow: hidden; margin-top: 4px; color: #607668; font-size: 11px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.record-score { display: flex; flex-direction: column; padding-left: 21px; color: #87959d; }
-.record-score > small { font-size: 11px; }
-.record-score > span:nth-child(2) { display: flex; align-items: baseline; gap: 7px; margin-top: 3px; }
-.record-score strong { color: var(--accent); font-size: 27px; line-height: 1.15; }
-.record-score > span:nth-child(2) small { color: #607668; font-size: 10px; }
-.score-track { height: 5px; margin-top: 6px; overflow: hidden; border-radius: 4px; background: #e5ebe8; }
-.score-track i { display: block; height: 100%; border-radius: inherit; background: #37a36d; }
-.record-score b { margin-top: 7px; color: var(--accent); font-size: 10px; }
-.empty-history { padding: 40px; border: 1px dashed var(--border); border-radius: 12px; color: #607668; text-align: center; }
-
-/* Report */
-.report-view { position: relative; min-width: 990px; min-height: 100%; padding: 16px 28px 27px; }
-.report-heading { display: flex; justify-content: space-between; height: 94px; }
-.report-heading p { margin-top: 4px; }
-.report-date { display: grid; align-content: start; gap: 5px; padding-top: 1px; color: #607668; font-size: 10px; text-align: right; }
-.report-top-grid { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 24px; }
-.report-card { min-width: 0; border: 1px solid var(--border); border-radius: 18px; background: white; }
-.report-card h2 { margin: 0; color: #18392c; font-size: 14px; font-weight: 700; }
-.overall-card, .breakdown-card { height: 184px; padding: 13px 17px; }
-.overall-card { position: relative; }
-.score-ring { position: absolute; top: 50px; left: 23px; display: grid; width: 112px; height: 112px; place-items: center; }
-.score-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.score-ring-background { fill: var(--sage); }
-.score-ring-track { fill: none; stroke: color-mix(in srgb, var(--accent) 18%, white); stroke-width: 9; }
-.score-ring-progress { fill: none; stroke: var(--accent); stroke-width: 9; stroke-linecap: round; }
-.score-ring strong { z-index: 1; margin-top: -10px; color: #18392c; font-size: 28px; }
-.score-ring small { position: absolute; bottom: 21px; z-index: 1; color: #607668; font-size: 10px; }
-.overall-message { position: absolute; top: 66px; right: 16px; left: 163px; }
-.overall-message strong { display: block; font-size: 15px; }
-.overall-message p { margin: 7px 0 0; color: #607668; font-size: 10px; line-height: 1.5; }
-.breakdown-card { padding: 13px 17px; }
-.breakdown-row { display: grid; grid-template-columns: 112px minmax(50px, 1fr) 32px; align-items: center; gap: 10px; height: 26px; color: #607668; font-size: 10px; }
-.breakdown-card h2 + .breakdown-row { margin-top: 8px; }
-.breakdown-track { height: 9px; overflow: hidden; border-radius: 6px; background: #e4e9e8; }
-.breakdown-track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
-.breakdown-track i.amber { background: #c7821f; }
-.breakdown-row strong { color: #18392c; font-size: 10px; text-align: right; }
-.report-middle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 16px; }
-.metrics-card, .feedback-card { height: 198px; padding: 13px 17px; }
-.metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 13px; }
-.metric-tile { display: flex; min-width: 0; height: 126px; flex-direction: column; padding: 9px 10px; border: 1px solid var(--border); border-radius: 13px; background: #fbfcfa; }
-.metric-tile > strong { font-size: 12px; }
-.metric-tag { align-self: flex-start; min-width: 44px; margin-top: 8px; padding: 3px 8px; border-radius: 14px; background: var(--sage); color: var(--accent); font-size: 9px; line-height: 15px; text-align: center; }
-.amber-tag { background: #fbf6de; color: #8f6312; }
-.metric-tile p { margin: 7px 0 0; color: #607668; font-size: 9px; line-height: 1.45; }
-.feedback-card { display: flex; flex-direction: column; gap: 8px; }
-.good-points, .next-points { display: flex; flex-direction: column; justify-content: center; min-height: 61px; padding: 6px 12px; border-radius: 11px; }
-.good-points { margin-top: 1px; background: var(--sage); }
-.next-points { flex: 1; background: #fbf6de; }
-.good-points strong, .next-points strong { font-size: 11px; }
-.good-points strong { color: var(--accent); }
-.next-points strong { color: #8c570d; }
-.good-points p, .next-points p { margin: 4px 0 0; color: #607668; font-size: 9px; line-height: 1.4; }
-.speech-card { height: 266px; margin-top: 16px; padding: 13px 17px 16px; }
-.speech-header { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
-.report-tabs { display: flex; align-items: center; gap: 6px; }
-.report-tabs button { height: 24px; padding: 0 11px; border: 1px solid var(--border); border-radius: 14px; background: var(--sage); color: #607668; font-size: 9px; white-space: nowrap; }
-.report-tabs button.active { border-color: var(--accent); background: var(--accent); color: white; }
-.transcript-rows { display: grid; gap: 8px; margin-top: 16px; }
-.transcript-row { display: grid; grid-template-columns: 50px 1fr; align-items: center; min-height: 54px; padding: 6px 11px; border: 1px solid var(--border); border-radius: 8px; background: white; }
-.transcript-row.transcript-full { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: 5px; max-height: 132px; overflow-y: auto; }
-.transcript-row:first-child { border-color: transparent; background: #f6faf6; }
-.transcript-row time, .transcript-row > span { color: #607668; font-size: 9px; }
-.transcript-row.transcript-full > span { font-weight: 700; }
-.transcript-row p { margin: 0; color: #18392c; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
-.transcript-row.transcript-full p { white-space: pre-wrap; }
-.report-disclaimer { position: absolute; right: 28px; bottom: 6px; margin: 0; color: #87959d; font-size: 9px; }
-
-/* Settings */
-.settings-view { min-height: 100%; padding: 18px 28px 28px; }
-.settings-heading { height: 84px; }
-.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
-.setting-card { position: relative; min-width: 0; height: 200px; padding: 15px 17px; border: 1px solid var(--border); border-radius: 18px; background: white; }
-.setting-title { display: grid; grid-template-columns: 32px 1fr; grid-template-rows: 28px 24px; align-items: center; column-gap: 12px; }
-.setting-icon { display: grid; width: 32px; height: 32px; grid-row: 1; place-items: center; border-radius: 9px; background: var(--sage); color: var(--accent); font-size: 12px; font-weight: 800; }
-.setting-title h2 { margin: 0; font-size: 15px; }
-.setting-title p { grid-column: 1 / -1; margin: 7px 0 0; color: #607668; font-size: 11px; }
-.setting-controls { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 10px; margin-top: 29px; }
-.device-select, .setting-button { height: 42px; border: 1px solid var(--border); border-radius: 10px; background: white; color: #18392c; font-size: 11px; }
-.device-select { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; text-align: left; }
-.device-select span { color: #607668; }
-.setting-button { padding: 0 8px; background: var(--sage); color: var(--accent); font-weight: 600; }
-.setting-button:hover { background: #deeee2; }
-.color-picker { display: flex; align-items: center; gap: 10px; margin-top: 48px; }
-.color-choice { display: grid; width: 34px; height: 34px; padding: 0; place-items: center; border: 2px solid transparent; border-radius: 50%; background: transparent; }
-.color-choice.chosen { border-color: #18392c; }
-.color-choice img { width: 30px; height: 30px; }
-.color-picker > strong { margin-left: 7px; font-size: 12px; }
-.account-panel { display: flex; align-items: center; justify-content: space-between; height: 58px; margin-top: 24px; padding: 8px 12px; border-radius: 12px; background: var(--sage); font-size: 11px; font-weight: 600; }
-.account-panel .setting-button { width: 142px; height: 40px; }
-.profile-panel { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
-.profile-panel > img { width: 48px; height: 48px; }
-.profile-panel > span { display: grid; flex: 1; gap: 4px; }
-.profile-panel strong { font-size: 15px; line-height: 1.4; }
-.profile-panel small { color: #607668; font-size: 13px; line-height: 1.5; }
-.profile-panel .setting-button { width: 140px; height: 40px; }
-.notification-card .setting-title { margin-bottom: 15px; }
-.notification-list { display: grid; gap: 10px; }
-.notification-row { display: flex; align-items: center; justify-content: space-between; color: #18392c; font-size: 10px; }
-.toggle-button { position: relative; width: 38px; height: 20px; padding: 2px; border: 0; border-radius: 12px; background: #e5eee4; }
-.toggle-button span { display: block; width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform 140ms ease; }
-.toggle-button.on { background: var(--accent); }
-.toggle-button.on span { transform: translateX(18px); }
-
-/* Dialog and status message */
-.status-toast { position: fixed; right: 24px; bottom: 20px; z-index: 20; display: flex; align-items: center; gap: 18px; max-width: min(520px, calc(100vw - 40px)); padding: 12px 14px; border: 1px solid #b7dec8; border-radius: 12px; background: white; box-shadow: 0 8px 28px rgb(13 46 36 / 16%); color: #18392c; font-size: 12px; }
-.status-toast button { flex: 0 0 24px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--sage); color: var(--accent); font-size: 18px; }
-.dialog-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgb(13 46 36 / 34%); }
-.hint-dialog { position: relative; width: min(660px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; padding: 32px; border: 1px solid var(--border); border-radius: 20px; background: white; box-shadow: 0 24px 80px rgb(13 46 36 / 20%); }
-.dialog-close { position: absolute; top: 14px; right: 16px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--sage); color: var(--accent); font-size: 22px; }
-.dialog-kicker { color: var(--accent); font-size: 11px; font-weight: 700; }
-.hint-dialog h2 { margin: 8px 36px 0 0; font-size: 21px; }
-.hint-dialog > p { color: #607668; font-size: 13px; line-height: 1.7; }
-.interview-note-field { display: grid; gap: 8px; margin-top: 20px; color: #18392c; font-size: 14px; }
-.interview-note-field textarea { width: 100%; min-height: 112px; padding: 12px 14px; resize: vertical; border: 1px solid var(--border); border-radius: 10px; background: #fbfdfb; color: #18392c; font: inherit; font-size: 14px; line-height: 1.7; }
-.interview-note-field textarea::placeholder { color: #82958a; }
-.es-extract-panel { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #f4f8f3; color: #18392c; font-size: 14px; }
-.es-extract-panel p { margin: 7px 0 0; color: #607668; font-size: 13px; line-height: 1.7; }
-.interview-note-help { margin: 10px 0 16px; color: #607668; font-size: 12px; }
-.dialog-done { width: 100%; min-height: 48px; }
-
-@media (max-width: 1100px) {
-  .sidebar { flex-basis: 176px; }
-  .home-view { padding-right: 28px; padding-left: 28px; }
-  .home-heading h1 { max-width: calc(100% - 380px); font-size: 32px; }
-  .home-brand-logo { width: 360px; height: 144px; }
-  .home-card { padding: 14px; }
-  .home-card-copy h2 { font-size: 18px; }
-  .home-card-copy p { font-size: 11px; }
-  .home-icon-disc { flex-basis: 66px; width: 66px; height: 66px; }
-  .home-card-icon { width: 34px; height: 34px; }
-  .button { font-size: 11px; }
-  .practice-view { padding-right: 18px; padding-left: 18px; }
-  .practice-controls { gap: 6px; }
-  .control-button { padding: 0 8px; font-size: 10px; }
-  .control-primary { min-width: 170px; }
-  .report-view, .history-view, .settings-view { min-width: 980px; }
-}
-@media (max-width: 900px) {
-  .home-heading { padding-top: 64px; }
-  .home-heading h1 { max-width: calc(100% - 320px); font-size: 27px; }
-  .home-brand-logo { top: 12px; right: 20px; width: 300px; height: 120px; }
-  .home-card-grid { grid-template-columns: 1fr; gap: 14px; margin-top: 45px; }
-  .home-card { height: 215px; }
-  .home-decoration { opacity: .7; }
-  .practice-view { min-width: 980px; }
-}
-
-@media (max-height: 860px) {
-  .home-decoration { height: 114px; }
-  .wave { height: 110px; }
-  .wave-back { height: 114px; }
-  .wave-front { height: 105px; }
-  .practice-view { padding: 14px 24px 8px; }
-  .practice-heading { height: 72px; }
-  .practice-canvas { height: 276px; margin-top: 10px; }
-  .transcript-card { height: 244px; margin-top: 12px; }
-  .transcript-panel { height: 110px; }
-  .practice-controls { height: 42px; margin-top: 12px; }
-  .control-button { height: 42px; }
-  .practice-actions { margin-top: 8px; }
-  .action-card { height: 60px; }
-  .history-view { padding: 14px 24px 18px; }
-  .history-heading { height: 70px; }
-  .history-toolbar { margin-bottom: 10px; }
-  .history-list { gap: 9px; }
-  .history-record { min-height: 128px; }
-  .report-view { padding: 14px 24px 20px; }
-  .report-heading { height: 82px; }
-  .overall-card, .breakdown-card { height: 166px; }
-  .report-middle-grid { margin-top: 12px; }
-  .metrics-card, .feedback-card { height: 178px; }
-  .metric-grid { margin-top: 8px; }
-  .metric-tile { height: 110px; }
-  .speech-card { height: 220px; margin-top: 12px; }
-  .transcript-rows { gap: 6px; margin-top: 8px; }
-  .transcript-row { min-height: 42px; }
-  .transcript-row.transcript-full { max-height: 104px; }
-  .report-disclaimer { bottom: 3px; }
-  .settings-view { padding: 14px 24px 18px; }
-  .settings-heading { height: 70px; }
-  .settings-grid { gap: 10px 16px; }
-  .setting-card { height: 194px; }
-}
-@media (max-height: 780px) {
-  .practice-canvas { height: 240px; }
-  .transcript-card { height: 220px; }
-  .transcript-panel { height: 90px; }
-  .action-card { height: 54px; }
-  .overall-card, .breakdown-card { height: 152px; }
-  .metrics-card, .feedback-card { height: 160px; }
-  .metric-tile { height: 96px; }
-  .speech-card { height: 200px; }
-  .history-record { min-height: 116px; }
-  .setting-card { height: 184px; }
-}
-
-/* Consolidated refinements for theme colors, settings layout, and narrow windows. */
-.app-frame {
-  --accent-soft: color-mix(in srgb, var(--accent) 12%, white);
-  --accent-border: color-mix(in srgb, var(--accent) 42%, white);
-  --accent-strong: color-mix(in srgb, var(--accent) 74%, var(--forest));
-}
-.nav-icon { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.settings-nav-icon {
-  display: block; flex: 0 0 25px; width: 25px; height: 25px; object-fit: contain;
-  filter: brightness(0) invert(1);
-}
-.setting-icon svg { width: 21px; height: 21px; }
-.profile-avatar { display: grid; flex: 0 0 64px; width: 64px; height: 64px; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
-.profile-panel > .profile-avatar { flex: 0 0 64px; min-width: 64px; width: 64px; height: 64px; border-radius: 50%; }
-.profile-avatar svg { width: 32px; height: 32px; }
-.profile-panel > span:nth-child(2) { min-width: 0; }
-.profile-panel small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profile-backdrop { z-index: 31; }
-.profile-dialog { position: relative; display: grid; gap: 16px; width: min(520px, 100%); padding: 32px; border: 1px solid var(--border); border-radius: 20px; background: white; box-shadow: 0 24px 80px rgb(13 46 36 / 20%); }
-.profile-dialog h2 { margin: -10px 38px 0 0; color: #18392c; font-size: 22px; }
-.profile-field { display: grid; gap: 7px; color: #18392c; font-size: 13px; font-weight: 650; }
-.profile-field input, .profile-field textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 9px; background: white; color: #18392c; font: inherit; font-weight: 400; }
-.profile-field textarea { resize: vertical; }
-.profile-help { margin: -7px 0 0; color: var(--muted); font-size: 12px; }
-.profile-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.profile-dialog-actions .button, .profile-dialog-actions .setting-button { min-width: 120px; min-height: 44px; height: 44px; }
-.settings-view { display: flex; min-height: 100%; flex-direction: column; padding: 14px 24px 20px; }
-.settings-heading { flex: 0 0 90px; height: 90px; }
-.settings-grid { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(184px, 1fr)); gap: 12px 16px; }
-.setting-card { height: auto; min-height: 184px; padding: 14px 16px; border-radius: 16px; }
-.home-icon-disc { background: var(--accent-soft); }
-.documents-disc { background: color-mix(in srgb, var(--accent) 8%, white); }
-.heading-underline { background: var(--accent); }
-.button-primary { background: var(--accent); }
-.button-primary:hover { background: var(--accent-strong); }
-.button-outline { border-color: var(--accent-border); }
-.control-primary { border-color: var(--accent); background: var(--accent); }
-.control-primary:hover { background: var(--accent-strong); }
-.nav-item:hover, .nav-item.is-active { background: color-mix(in srgb, var(--accent) 70%, var(--forest)); }
-.topbar-history-controls button { color: var(--accent); }
-.score-track i { background: var(--accent); }
-.color-choice.chosen { border-color: var(--accent); }
-.setting-button:hover { background: var(--accent-soft); }
-
-@media (max-width: 1100px) {
-  .report-view, .history-view, .settings-view { min-width: 0; }
-  .practice-view { min-width: 0; }
-}
-
-@media (max-width: 900px) {
-  .settings-view { display: block; }
-  .settings-heading { height: auto; min-height: 90px; }
-  .settings-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(184px, auto); }
-}
-
-@media (max-width: 760px) {
-  body { min-width: 0; min-height: 0; }
-  .app-frame { min-width: 0; min-height: 0; flex-direction: column; border-radius: 0; }
-  .app-main { order: 1; height: auto; min-height: 0; }
-  .sidebar { order: 2; display: block; flex: 0 0 64px; width: 100%; height: 64px; padding: 4px 6px; border-radius: 0; }
-  .brand-lockup, .sidebar-divider { display: none; }
-  .side-navigation { display: grid; width: 100%; height: 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
-  .nav-item { flex-direction: column; justify-content: center; gap: 2px; height: 56px; min-height: 56px; padding: 2px 0; font-size: 11px; }
-  .nav-item span { display: block; overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
-  .nav-icon, .settings-nav-icon { flex: 0 0 23px; width: 23px; height: 23px; }
-  .app-topbar { flex-basis: 48px; height: 48px; padding-left: 6px; }
-  .topbar-history-controls { gap: 0; margin-right: 4px; }
-  .topbar-history-controls button { width: 26px; }
-  .topbar-context { gap: 6px; font-size: 12px; }
-  .topbar-leaf { flex-basis: 16px; width: 16px; height: 16px; }
-  .window-controls button { width: 34px; }
-  .window-controls img { width: 15px; height: 15px; }
-  .home-view { padding: 0 18px 24px; }
-  .home-heading { padding-top: 142px; }
-  .home-heading h1 { max-width: none; font-size: clamp(25px, 7vw, 32px); }
-  .home-brand-logo { top: 4px; right: 50%; width: 300px; height: 120px; transform: translateX(50%); }
-  .home-card-grid { grid-template-columns: 1fr; gap: 14px; margin-top: 28px; }
-  .home-card { height: auto; min-height: 200px; padding: 14px; }
-  .home-card-intro { gap: 12px; height: auto; min-height: 98px; }
-  .home-card-copy { padding-right: 0; }
-  .home-card-copy h2 { font-size: 18px; }
-  .home-card-copy p { font-size: 13px; }
-  .home-icon-disc { flex-basis: 58px; width: 58px; height: 58px; }
-  .home-card-icon { width: 32px; height: 32px; }
-  .start-actions { margin-top: 12px; }
-  .button { min-height: 54px; padding: 8px; font-size: 13px; }
-  .practice-view, .history-view, .report-view, .settings-view { min-width: 0; padding: 16px 14px 24px; }
-  .page-heading h1 { font-size: 24px; }
-  .page-heading p { font-size: 13px; }
-  .practice-heading { height: auto; min-height: 78px; }
-  .practice-canvas { height: clamp(210px, 35vh, 300px); margin-top: 8px; }
-  .partner-practice-canvas { height: auto; min-height: 0; }
-  .interviewer-avatar { width: min(180px, 38%); }
-  .solo-interviewer .question-card { max-width: min(520px, 68%); }
-  .transcript-card { height: auto; margin-top: 12px; padding: 12px; }
-  .transcript-header { gap: 8px; }
-  .transcript-title h2 { font-size: 13px; }
-  .record-status { gap: 5px; font-size: 11px; }
-  .transcript-panel { height: 130px; }
-  .transcript-panel textarea { padding: 12px 12px 12px 44px; font-size: 15px; }
-  .practice-controls { height: auto; flex-wrap: wrap; margin-top: 12px; }
-  .control-button { flex: 1 1 130px; height: 44px; padding: 0 8px; font-size: 11px; }
-  .control-primary { min-width: 130px; }
-  .practice-actions { grid-template-columns: 1fr; gap: 10px; }
-  .action-card { min-width: 0; min-height: 64px; height: auto; padding: 10px 12px; }
-  .history-toolbar { height: auto; flex-wrap: wrap; gap: 8px 16px; }
-  .history-meta { width: 100%; justify-content: space-between; }
-  .history-record { grid-template-columns: 1fr; gap: 10px; padding: 14px; }
-  .record-person, .record-answer { border-right: 0; }
-  .record-answer { padding: 0; }
-  .record-score { grid-column: 1; flex-direction: row; align-items: center; gap: 10px; padding: 0; }
-  .record-score > span:nth-child(2) { margin-top: 0; }
-  .score-track { display: none; }
-  .report-heading { height: auto; min-height: 82px; flex-direction: column; gap: 12px; padding-bottom: 14px; }
-  .report-date { max-width: none; text-align: left; }
-  .report-top-grid, .report-middle-grid { grid-template-columns: 1fr; gap: 12px; }
-  .overall-card, .breakdown-card, .metrics-card, .feedback-card { height: auto; min-height: 180px; padding: 13px; }
-  .overall-card { min-height: 205px; }
-  .speech-card { height: auto; min-height: 240px; }
-  .report-disclaimer { position: static; margin: 14px 0 0; }
-  .speech-header { align-items: flex-start; flex-direction: column; gap: 10px; }
-  .report-tabs { max-width: 100%; overflow-x: auto; }
-  .settings-heading { height: auto; min-height: 90px; }
-  .setting-card { padding: 15px; }
-  .setting-controls { grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
-  .account-panel { gap: 10px; flex-wrap: wrap; }
-  .account-panel .setting-button { width: auto; }
-  .profile-panel { flex-wrap: wrap; }
-  .profile-panel > span:nth-child(2) { flex: 1 1 calc(100% - 64px); }
-  .profile-panel .setting-button { width: 100%; }
-  .color-picker { margin-top: 24px; gap: 7px; }
-  .color-choice { width: 36px; height: 36px; }
-  .color-choice img { width: 29px; height: 29px; }
-  .dialog-backdrop { padding: 12px; }
-  .hint-dialog, .profile-dialog { padding: 24px 18px; }
-  .hint-dialog h2, .profile-dialog h2 { font-size: 20px; }
-  .status-toast { right: 10px; bottom: 78px; left: 10px; max-width: none; gap: 10px; font-size: 13px; }
-}
-
-/* Keep the partner consent flow and recording controls inside the available practice layout. */
-.practice-view-partner { display: flex; flex-direction: column; min-height: 100%; }
-.practice-view-partner .practice-heading { flex: 0 0 72px; height: auto; }
-.practice-view-partner .partner-practice-canvas { flex: 0 0 auto; height: auto; min-height: 0; padding: 10px; }
-.practice-view-partner .rtc-video-grid { gap: 8px; margin: 0 0 8px; }
-.practice-view-partner .host-rtc-panel .rtc-video-card,
-.practice-view-partner .host-rtc-panel .rtc-video-card video { min-height: 150px; }
-.practice-view-partner .rtc-consent-box { gap: 7px; margin-top: 8px; padding: 10px 12px; }
-.practice-view-partner .transcript-card { display: flex; height: auto; min-height: 0; flex: 0 0 auto; flex-direction: column; }
-.practice-view-partner .transcript-panel { height: clamp(96px, 14vh, 130px); flex: 0 0 auto; }
-.practice-view-partner .practice-controls { height: 44px; margin-top: 10px; flex: 0 0 auto; }
-.practice-view-partner .control-button { height: 44px; }
-
-@media (max-height: 860px) {
-  .practice-view-partner .practice-heading { flex-basis: 68px; }
-  .practice-view-partner .host-rtc-panel .rtc-video-card,
-  .practice-view-partner .host-rtc-panel .rtc-video-card video { min-height: 130px; }
-  .practice-view-partner .rtc-consent-box { gap: 6px; padding: 8px 10px; }
-  .practice-view-partner .transcript-header { margin-bottom: 6px; }
-  .practice-view-partner .transcript-panel { height: 88px; }
-  .practice-view-partner .transcript-live-meta { min-height: 12px; margin-top: 2px; }
-  .practice-view-partner .practice-controls { height: 40px; margin-top: 8px; }
-  .practice-view-partner .control-button { height: 40px; }
-}
-
-@media (max-height: 780px) {
-  .practice-view-partner .host-rtc-panel .rtc-video-card,
-  .practice-view-partner .host-rtc-panel .rtc-video-card video { min-height: 110px; }
-  .practice-view-partner .transcript-panel { height: 72px; }
-}
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×{á:-jZ.¶›­–)Þ³S§&ö÷B°Ð¢föçBÖfÖ–Ç“¢$æ÷Fò6ç2¥"Â%—Rv÷F†–2T’"Â$ÖV—'–ò"Â6ç2×6W&–c°Ð¢6öÆ÷#¢3ƒ3“&3°Ð¢&6¶w&÷VæC¢6VcFc°Ð¢föçB×7–çF†W6—3¢æöæS°Ð¢FW‡B×&VæFW&–æs¢÷F–Ö—¦TÆVv–&–Æ—G“°Ð¢ÒÖf÷&W7C¢3C6c3S°Ð¢ÒÖ66VçC¢3SsC“°Ð¢ÒÖ×WFVC¢3csccƒ°Ð¢ÒÖ6çf3¢6cvcvV°Ð¢Ò×6vS¢6Vc&Sc°Ð¢ÒÖ&÷&FW#¢6CfSF6S°Ð§ÐÐ Ð¢¢²&÷‚×6—¦–æs¢&÷&FW"Ö&÷ƒ²ÐÐ¦‡FÖÂÂ&öG’Â7&ö÷B²v–GFƒ¢S²†V–v‡C¢S²Ö&v–ã¢²ÐÐ¦&öG’²Ö–â×v–GFƒ¢scƒ²Ö–âÖ†V–v‡C¢c#ƒ²÷fW&fÆ÷s¢†–FFVã²ÐÐ¦'WGFöâÂFW‡F&V²6öÆ÷#¢–æ†W&—C²föçC¢–æ†W&—C²ÐÐ¦'WGFöâ²7W'6÷#¢ö–çFW#²ÐÐ¦'WGFöã¦fö7W2×f—6–&ÆRÂFW‡F&V¦fö7W2×f—6–&ÆR²÷WFÆ–æS¢7‚6öÆ–B3s–3s–²÷WFÆ–æRÖöfg6WC¢'ƒ²ÐÐ Ð¢æÖg&ÖR°Ð¢F—7Æ“¢fÆWƒ²v–GFƒ¢S²†V–v‡C¢S²Ö–â×v–GFƒ¢scƒ²Ö–âÖ†V–v‡C¢c#ƒ°Ð¢÷fW&fÆ÷s¢†–FFVã²&÷&FW#¢‚6öÆ–B63vC†CS²&÷&FW"×&F—W3¢gƒ°Ð¢&6¶w&÷VæC¢f"‚ÒÖ6çf2“²&÷‚×6†F÷s¢‚#g‚&v"ƒ2Cb3bòR“°Ð§ÐÐ¢ç6–FV&"°Ð¢÷6—F–öã¢&VÆF—fS²¢Ö–æFWƒ¢#²fÆWƒ¢“—ƒ²†V–v‡C¢S²FF–æs¢‡‚‚'ƒ°Ð¢÷fW&fÆ÷s¢†–FFVã²&÷&FW"×&F—W3¢W‚Wƒ²&6¶w&÷VæC¢f"‚ÒÖf÷&W7B“²6öÆ÷#¢v†—FS°Ð§ÐÐ¢æ'&æBÖÆö6·W²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²v¢—ƒ²†V–v‡C¢S'ƒ²FF–æs¢Wƒ²6öÆ÷#¢v†—FS²föçB×6—¦S¢#'ƒ²föçB×vV–v‡C¢ƒ²ÆWGFW"×76–æs¢ã6VÓ²ÐÐ¢æ'&æBÖÆVb²fÆWƒ¢3gƒ²v–GFƒ¢3gƒ²†V–v‡C¢3gƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢ç6–FV&"ÖF—f–FW"²†V–v‡C¢ƒ²Ö&v–ã¢'‚‡‚#wƒ²&6¶w&÷VæC¢3#ƒSSF²ÐÐ¢ç6–FRÖæf–vF–öâ²F—7Æ“¢w&–C²v¢ƒ²ÐÐ¢ææbÖ—FVÒ²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²v¢7ƒ²v–GFƒ¢S²†V–v‡C¢CGƒ²FF–æs¢ƒ²&÷&FW#¢²&÷&FW"×&F—W3¢ƒ²&6¶w&÷VæC¢G&ç7&VçC²6öÆ÷#¢v†—FS²FW‡BÖÆ–vã¢ÆVgC²föçB×6—¦S¢Wƒ²föçB×vV–v‡C¢c²G&ç6—F–öã¢&6¶w&÷VæBÖ6öÆ÷"#×2V6S²ÐÐ¢ææbÖ—FVÓ¦†÷fW"ÂææbÖ—FVÒæ—2Ö7F—fR²&6¶w&÷VæC¢3&#sCSS²ÐÐ¢ææbÖ–6öâ²fÆWƒ¢#Wƒ²v–GFƒ¢#Wƒ²†V–v‡C¢#Wƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢çvVV¶Ç’×&öw&W72²÷6—F–öã¢'6öÇWFS²&–v‡C¢7ƒ²&÷GFöÓ¢‡ƒ²ÆVgC¢7ƒ²†V–v‡C¢#'ƒ²FF–æs¢'ƒ²&÷&FW#¢‚6öÆ–B3&V#FS²&÷&FW"×&F—W3¢'ƒ²&6¶w&÷VæC¢3#F36S²ÐÐ¢ç&öw&W72ÖÆVb²÷6—F–öã¢'6öÇWFS²F÷¢Wƒ²ÆVgC¢'ƒ²v–GFƒ¢#‡ƒ²†V–v‡C¢#‡ƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢ç&öw&W72ÖÖW76vR²÷6—F–öã¢'6öÇWFS²F÷¢ƒ²ÆVgC¢Cgƒ²Ö&v–ã¢²6öÆ÷#¢v†—FS²föçB×6—¦S¢'ƒ²föçB×vV–v‡C¢c²Æ–æRÖ†V–v‡C¢‡ƒ²ÐÐ¢ç&öw&W72×G&6²²÷6—F–öã¢'6öÇWFS²F÷¢cWƒ²&–v‡C¢'ƒ²ÆVgC¢'ƒ²†V–v‡C¢‡ƒ²÷fW&fÆ÷s¢†–FFVã²&÷&FW"×&F—W3¢gƒ²&6¶w&÷VæC¢36#c#Sƒ²ÐÐ¢ç&öw&W72×G&6²7â²F—7Æ“¢&Æö6³²v–GFƒ¢cS²†V–v‡C¢S²&÷&FW"×&F—W3¢–æ†W&—C²&6¶w&÷VæC¢3c&3c†#²ÐÐ¢ç&öw&W72Ö6F–öâ²÷6—F–öã¢'6öÇWFS²F÷¢ƒGƒ²ÆVgC¢'ƒ²Ö&v–ã¢²6öÆ÷#¢v†—FS²föçB×6—¦S¢ƒ²Æ–æRÖ†V–v‡C¢‡ƒ²ÐÐ Ð¢æÖÖ–â²F—7Æ“¢fÆWƒ²fÆWƒ¢WFó²fÆW‚ÖF—&V7F–öã¢6öÇVÖã²Ö–â×v–GFƒ¢²†V–v‡C¢S²ÐÐ¢æ×F÷&"²F—7Æ“¢fÆWƒ²fÆWƒ¢S7ƒ²Æ–vâÖ—FV×3¢6VçFW#²§W7F–g’Ö6öçFVçC¢76RÖ&WGvVVã²†V–v‡C¢S7ƒ²FF–ærÖÆVgC¢Gƒ²&÷&FW"Ö&÷GFöÓ¢‚6öÆ–B6CfSF6S²&6¶w&÷VæC¢v†—FS²×vV&¶—BÖ×&Vv–öã¢G&s²W6W"×6VÆV7C¢æöæS²ÐÐ¢çF÷&"Ö†—7F÷'’Ö6öçG&öÇ2²F—7Æ“¢fÆWƒ²fÆWƒ¢WFó²Æ–vâÖ—FV×3¢6VçFW#²v¢'ƒ²Ö&v–â×&–v‡C¢ƒ²×vV&¶—BÖ×&Vv–öã¢æòÖG&s²ÐÐ¢çF÷&"Ö†—7F÷'’Ö6öçG&öÇ2'WGFöâ²F—7Æ“¢w&–C²v–GFƒ¢#Gƒ²†V–v‡C¢#‡ƒ²Æ6RÖ—FV×3¢6VçFW#²FF–æs¢²&÷&FW#¢²&÷&FW"×&F—W3¢gƒ²&6¶w&÷VæC¢G&ç7&VçC²6öÆ÷#¢3SsC“²föçB×6—¦S¢‡ƒ²Æ–æRÖ†V–v‡C¢²ÐÐ¢çF÷&"Ö†—7F÷'’Ö6öçG&öÇ2'WGFöã¦æ÷Bƒ¦F—6&ÆVB“¦†÷fW"²&6¶w&÷VæC¢6Vc&Sc²ÐÐ¢çF÷&"Ö†—7F÷'’Ö6öçG&öÇ2'WGFöã¦F—6&ÆVB²6öÆ÷#¢6V&&#3²7W'6÷#¢FVfVÇC²ÐÐ¢çF÷&"Ö6öçFW‡B²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²v¢'ƒ²Ö–â×v–GFƒ¢²6öÆ÷#¢3ƒ3“&3²föçB×6—¦S¢7ƒ²föçB×vV–v‡C¢c²v†—FR×76S¢æ÷w&²ÐÐ¢çF÷&"ÖÆVb²fÆWƒ¢#ƒ²v–GFƒ¢#ƒ²†V–v‡C¢#ƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢çv–æF÷rÖ6öçG&öÇ2²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢7G&WF6ƒ²†V–v‡C¢S²×vV&¶—BÖ×&Vv–öã¢æòÖG&s²ÐÐ¢çv–æF÷rÖ6öçG&öÇ2'WGFöâ²F—7Æ“¢w&–C²v–GFƒ¢Cgƒ²†V–v‡C¢S²Æ6RÖ—FV×3¢6VçFW#²&÷&FW#¢²&6¶w&÷VæC¢G&ç7&VçC²ÐÐ¢çv–æF÷rÖ6öçG&öÇ2'WGFöã¦†÷fW"²&6¶w&÷VæC¢6ccFc²ÐÐ¢çv–æF÷rÖ6öçG&öÇ2'WGFöã¦Æ7BÖ6†–ÆC¦†÷fW"²&6¶w&÷VæC¢63ƒCCCC²ÐÐ¢çv–æF÷rÖ6öçG&öÇ2–Ör²v–GFƒ¢‡ƒ²†V–v‡C¢‡ƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢æÖ6öçFVçB²÷6—F–öã¢&VÆF—fS²fÆWƒ¢WFó²Ö–â×v–GFƒ¢²Ö–âÖ†V–v‡C¢²÷fW&fÆ÷s¢WFó²&6¶w&÷VæC¢f"‚ÒÖ6çf2“²67&öÆÆ&"Ö6öÆ÷#¢6#v3–&BG&ç7&VçC²67&öÆÆ&"×v–GFƒ¢F†–ã²ÐÐ¢çvRÖ†VF–ærƒ²Ö&v–ã¢²6öÆ÷#¢3ƒ3“&3²föçB×6—¦S¢#gƒ²föçB×vV–v‡C¢sS²Æ–æRÖ†V–v‡C¢ãC²ÐÐ¢çvRÖ†VF–ær²Ö&v–ã¢W‚²6öÆ÷#¢3csccƒ²föçB×6—¦S¢7ƒ²Æ–æRÖ†V–v‡C¢ãc²ÐÐ Ð¢ò¢†öÖR¢ðÐ¢æ†öÖR×f–Wr²÷6—F–öã¢&VÆF—fS²Ö–âÖ†V–v‡C¢S²FF–æs¢C‡‚3ƒ²÷fW&fÆ÷s¢†–FFVã²ÐÐ¢æ†öÖRÖ†VF–ær²÷6—F–öã¢&VÆF—fS²¢Ö–æFWƒ¢²FF–ær×F÷¢“gƒ²ÐÐ¢æ†öÖRÖ†VF–ærƒ²Ö‚×v–GFƒ¢sCƒ²Ö&v–ã¢²6öÆ÷#¢3#&c#“²föçB×6—¦S¢3—ƒ²föçB×vV–v‡C¢ƒ²ÆWGFW"×76–æs¢ãVVÓ²Æ–æRÖ†V–v‡C¢ãC²ÐÐ¢æ†VF–ær×VæFW&Æ–æR²F—7Æ“¢&Æö6³²v–GFƒ¢Sgƒ²†V–v‡C¢gƒ²Ö&v–ã¢7‚7‚Gƒ²&÷&FW"×&F—W3¢Gƒ²&6¶w&÷VæC¢33–“s²ÐÐ¢æ†öÖRÖ†VF–ær²Ö&v–ã¢²6öÆ÷#¢3S#f3cS²föçB×6—¦S¢Wƒ²Æ–æRÖ†V–v‡C¢ãsS²ÐÐ¢æ†öÖRÖ'&æBÖÆövò²÷6—F–öã¢'6öÇWFS²¢Ö–æFWƒ¢²F÷¢‡ƒ²&–v‡C¢'ƒ²v–GFƒ¢Cƒƒ²†V–v‡C¢“'ƒ²ö&¦V7BÖf—C¢6÷fW#²ö&¦V7B×÷6—F–öã¢6VçFW"SS²ÐÐ¢æ†öÖRÖ6&BÖw&–B²÷6—F–öã¢&VÆF—fS²¢Ö–æFWƒ¢²F—7Æ“¢w&–C²w&–B×FV×ÆFRÖ6öÇVÖç3¢&WVBƒ"ÂÖ–æÖ‚ƒÂg"’“²v¢#Gƒ²Ö&v–â×F÷¢'ƒ²ÐÐ¢æ†öÖRÖ6&B²Ö–â×v–GFƒ¢²†V–v‡C¢#sgƒ²FF–æs¢#ƒ²&÷&FW#¢‚6öÆ–B6CfSF6S²&÷&FW"×&F—W3¢‡ƒ²&6¶w&÷VæC¢v†—FS²&÷‚×6†F÷s¢—‚#'‚&v"ƒ2Cb3bòrR“²ÐÐ¢ç7F'BÖ6&B²†V–v‡C¢WFó²Ö–âÖ†V–v‡C¢3#ƒ²&÷&FW"Ö6öÆ÷#¢6&fSfCS²&6¶w&÷VæC¢6cfcS²ÐÐ¢æ†öÖRÖ6&BÖ–çG&ò²÷6—F–öã¢&VÆF—fS²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²v¢‡ƒ²†V–v‡C¢#‡ƒ²ÐÐ¢æ†öÖRÖ–6öâÖF—62²F—7Æ“¢w&–C²fÆWƒ¢ƒ‡ƒ²v–GFƒ¢ƒ‡ƒ²†V–v‡C¢ƒ‡ƒ²Æ6RÖ—FV×3¢6VçFW#²&÷&FW"×&F—W3¢SS²&6¶w&÷VæC¢6C†c6Sc²ÐÐ¢æFö7VÖVçG2ÖF—62²&6¶w&÷VæC¢6SfcFVc²ÐÐ¢æ†öÖRÖ6&BÖ–6öâ²v–GFƒ¢CGƒ²†V–v‡C¢CGƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢æ†öÖRÖ6&BÖ6÷’²Ö–â×v–GFƒ¢²FF–ær×&–v‡C¢#Gƒ²ÐÐ¢æ†öÖRÖ6&BÖ6÷’ƒ"²Ö&v–ã¢²6öÆ÷#¢3#&c#“²föçB×6—¦S¢#'ƒ²föçB×vV–v‡C¢sS²Æ–æRÖ†V–v‡C¢ãCS²ÐÐ¢æ†öÖRÖ6&BÖ6÷’²Ö&v–ã¢w‚²6öÆ÷#¢3S#f3cS²föçB×6—¦S¢Gƒ²Æ–æRÖ†V–v‡C¢ãcS²ÐÐ¢æ6&BÖ'&÷r²÷6—F–öã¢'6öÇWFS²F÷¢S7ƒ²&–v‡C¢²v–GFƒ¢#'ƒ²†V–v‡C¢#'ƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢ç7F'BÖ7F–öç2²F—7Æ“¢w&–C²w&–B×FV×ÆFRÖ6öÇVÖç3¢g"g#²v¢ƒ²Ö&v–â×F÷¢wƒ²ÐÐ¢ç'FæW"×VW7F–öâ×7F'B²w&–BÖ6öÇVÖã¢òÓ²Ö–âÖ†V–v‡C¢CGƒ²&÷&FW"Ö6öÆ÷#¢f"‚ÒÖ66VçBÖ&÷&FW"“²&6¶w&÷VæC¢6ffc²6öÆ÷#¢f"‚ÒÖ66VçB“²ÐÐ¢æ'WGFöâ²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²§W7F–g’Ö6öçFVçC¢6VçFW#²v¢ƒ²Ö–â×v–GFƒ¢²Ö–âÖ†V–v‡C¢s'ƒ²FF–æs¢‡‚'ƒ²&÷&FW#¢‚6öÆ–BG&ç7&VçC²&÷&FW"×&F—W3¢ƒ²föçB×6—¦S¢7ƒ²föçB×vV–v‡C¢s²G&ç6—F–öã¢&6¶w&÷VæBÖ6öÆ÷"3×2V6RÂG&ç6f÷&Ò3×2V6S²ÐÐ¢æ'WGFöã¦†÷fW"²G&ç6f÷&Ó¢G&ç6ÆFU’‚Ó‚“²ÐÐ¢æ'WGFöâ–Ör²v–GFƒ¢#ƒ²†V–v‡C¢#ƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢æ'WGFöâ×&–Ö'’²&6¶w&÷VæC¢3“cCC“²6öÆ÷#¢v†—FS²ÐÐ¢æ'WGFöâ×&–Ö'“¦†÷fW"²&6¶w&÷VæC¢3sSc6S²ÐÐ¢æ'WGFöâÖ÷WFÆ–æR²&÷&FW"Ö6öÆ÷#¢3–&&#²&6¶w&÷VæC¢v†—FS²6öÆ÷#¢3cF363²ÐÐ¢æFö7VÖVçG2Ö6&B²&6¶w&÷VæC¢v†—FS²ÐÐ¢æ'WGFöâÖFö7VÖVçB²v–GFƒ¢S²Ö&v–â×F÷¢wƒ²&÷&FW"Ö6öÆ÷#¢3ƒ#“s–S²&6¶w&÷VæC¢v†—FS²6öÆ÷#¢3#&c#“²föçB×6—¦S¢‡ƒ²ÐÐ¢æ'WGFöâÖFö7VÖVçC¦†÷fW"²&6¶w&÷VæC¢6c6c–cc²ÐÐ¢æ†öÖRÖFV6÷&F–öâ²÷6—F–öã¢'6öÇWFS²&–v‡C¢²&÷GFöÓ¢²ÆVgC¢²¢Ö–æFWƒ¢²†V–v‡C¢3ƒ²ö–çFW"ÖWfVçG3¢æöæS²ÐÐ¢çvfR²÷6—F–öã¢'6öÇWFS²&÷GFöÓ¢²v–GFƒ¢S²†V–v‡C¢#gƒ²ö&¦V7BÖf—C¢f–ÆÃ²ÐÐ¢çvfRÖ&6²²†V–v‡C¢3ƒ²ÐÐ¢çvfRÖg&öçB²†V–v‡C¢#ƒ²ÐÐ¢æföÆ–vR²÷6—F–öã¢'6öÇWFS²&÷GFöÓ¢²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢æföÆ–vRÖÆVgB²ÆVgC¢²v–GFƒ¢'ƒ²†V–v‡C¢C‡ƒ²ÐÐ¢æföÆ–vR×&–v‡B²&–v‡C¢²v–GFƒ¢#ƒ²†V–v‡C¢Sƒ²ÐÐ Ð¢ò¢&7F–6R¢ðÐ¢ç&7F–6R×f–Wr²÷6—F–öã¢&VÆF—fS²Ö–âÖ†V–v‡C¢S²FF–æs¢‡‚#‡‚'ƒ²ÐÐ¢ç&7F–6RÖ†VF–ær²†V–v‡C¢ƒƒ²ÐÐ¢ç&7F–6RÖ†VF–ær²Ö‚×v–GFƒ¢scƒ²ÐÐ¢ç&7F–6RÖ6çf2²†V–v‡C¢33gƒ²Ö&v–â×F÷¢Gƒ²FF–æs¢Gƒ²&÷&FW"×&F—W3¢Gƒ²&6¶w&÷VæC¢6Vc&Sc²ÐÐ¢æ6çf2Ö–ææW"²÷6—F–öã¢&VÆF—fS²F—7Æ“¢w&–C²v–GFƒ¢S²†V–v‡C¢S²Æ6RÖ—FV×3¢6VçFW#²÷fW&fÆ÷s¢†–FFVã²&÷&FW"×&F—W3¢‡ƒ²&6¶w&÷VæC¢63–CC“²ÐÐ¢çVW7F–öâÖ6&B²÷6—F–öã¢'6öÇWFS²¢Ö–æFWƒ¢²F÷¢Wƒ²ÆVgC¢Wƒ²F—7Æ“¢w&–C²v¢Gƒ²Ö‚×v–GFƒ¢Ö–âƒS#‚Âs"R“²FF–æs¢‚Gƒ²&÷&FW#¢‚6öÆ–B&v"ƒ#SR#SR#SRòsR“²&÷&FW"×&F—W3¢ƒ²&6¶w&÷VæC¢&v"ƒ#SR#SR#SRòƒ‚R“²ÐÐ¢çVW7F–öâÖ6&B7â²6öÆ÷#¢f"‚ÒÖ66VçB“²föçB×6—¦S¢ƒ²föçB×vV–v‡C¢s²ÐÐ¢çVW7F–öâÖ6&B7G&öær²6öÆ÷#¢3ƒ3“&3²föçB×6—¦S¢gƒ²Æ–æRÖ†V–v‡C¢ãCS²ÐÐ¢æfF"×6–Æ†÷VWGFR²÷6—F–öã¢&VÆF—fS²v–GFƒ¢Sƒ²†V–v‡C¢cƒ²÷6—G“¢ã“²ÐÐ¢æfF"Ö†VB²÷6—F–öã¢'6öÇWFS²F÷¢—ƒ²ÆVgC¢SS²v–GFƒ¢c'ƒ²†V–v‡C¢c'ƒ²G&ç6f÷&Ó¢G&ç6ÆFU‚‚ÓSR“²&÷&FW"×&F—W3¢#Gƒ²&6¶w&÷VæC¢3sSƒ#“3²ÐÐ¢æfF"×6†÷VÆFW'2²÷6—F–öã¢'6öÇWFS²F÷¢cwƒ²ÆVgC¢SS²v–GFƒ¢3ƒ²†V–v‡C¢cGƒ²G&ç6f÷&Ó¢G&ç6ÆFU‚‚ÓSR“²&÷&FW"×&F—W3¢3Gƒ²&6¶w&÷VæC¢3sSƒ#“3²ÐÐ¢çG&ç67&—BÖ6&B²†V–v‡C¢#ƒgƒ²Ö&v–â×F÷¢gƒ²FF–æs¢W‚w‚'ƒ²&÷&FW#¢‚6öÆ–Bf"‚ÒÖ&÷&FW"“²&÷&FW"×&F—W3¢Gƒ²&6¶w&÷VæC¢v†—FS²ÐÐ¢çG&ç67&—BÖ†VFW"²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²§W7F–g’Ö6öçFVçC¢76RÖ&WGvVVã²†V–v‡C¢#Gƒ²Ö&v–âÖ&÷GFöÓ¢ƒ²ÐÐ¢çG&ç67&—B×F—FÆRÂç&V6÷&B×7FGW2²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²ÐÐ¢çG&ç67&—B×F—FÆR²v¢—ƒ²Ö–â×v–GFƒ¢²ÐÐ¢çG&ç67&—B×F—FÆR–Ör²v–GFƒ¢#'ƒ²†V–v‡C¢#'ƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢çG&ç67&—B×F—FÆRƒ"²÷fW&fÆ÷s¢†–FFVã²Ö&v–ã¢²6öÆ÷#¢3ƒ3“&3²föçB×6—¦S¢Gƒ²föçB×vV–v‡C¢s²FW‡BÖ÷fW&fÆ÷s¢VÆÆ—6—3²v†—FR×76S¢æ÷w&²ÐÐ¢ç&V6÷&B×7FGW2²fÆWƒ¢WFó²v¢wƒ²6öÆ÷#¢3–fc3C²föçB×6—¦S¢'ƒ²ÐÐ¢ç7FGW2ÖF÷B²v–GFƒ¢—ƒ²†V–v‡C¢—ƒ²&÷&FW"×&F—W3¢SS²&6¶w&÷VæC¢6F6c#3²ÐÐ¢ç&V6÷&B×7FGW2F–ÖR²Ö&v–âÖÆVgC¢‡ƒ²6öÆ÷#¢3csccƒ²ÐÐ¢çG&ç67&—B×æVÂ²÷6—F–öã¢&VÆF—fS²†V–v‡C¢Sgƒ²ÐÐ¢çvfVf÷&Ò²÷6—F–öã¢'6öÇWFS²F÷¢SS²ÆVgC¢'ƒ²¢Ö–æFWƒ¢²v–GFƒ¢3ƒ²†V–v‡C¢3ƒ²G&ç6f÷&Ó¢G&ç6ÆFU’‚ÓSR“²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢çG&ç67&—B×æVÂFW‡F&V²v–GFƒ¢S²†V–v‡C¢S²FF–æs¢—‚‡‚g‚S7ƒ²&W6—¦S¢æöæS²&÷&FW#¢‚6öÆ–Bf"‚ÒÖ&÷&FW"“²&÷&FW"×&F—W3¢ƒ²&6¶w&÷VæC¢6f6fFf3²6öÆ÷#¢3ƒ3“&3²föçB×6—¦S¢wƒ²Æ–æRÖ†V–v‡C¢ãs²ÐÐ¢ç&7F–6RÖ6öçG&öÇ2²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²§W7F–g’Ö6öçFVçC¢6VçFW#²v¢'ƒ²†V–v‡C¢C‡ƒ²Ö&v–â×F÷¢wƒ²ÐÐ¢æ6öçG&öÂÖ'WGFöâ²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²§W7F–g’Ö6öçFVçC¢6VçFW#²v¢‡ƒ²†V–v‡C¢C‡ƒ²FF–æs¢7ƒ²&÷&FW#¢‚6öÆ–Bf"‚ÒÖ&÷&FW"“²&÷&FW"×&F—W3¢—ƒ²&6¶w&÷VæC¢6VFccC²6öÆ÷#¢3ƒ3“&3²föçB×6—¦S¢'ƒ²föçB×vV–v‡C¢s²v†—FR×76S¢æ÷w&²ÐÐ¢æ6öçG&öÂÖ'WGFöã¦†÷fW"²&6¶w&÷VæC¢6SFV6Sƒ²ÐÐ¢æ6öçG&öÂÖ'WGFöâ–Ör²v–GFƒ¢#ƒ²†V–v‡C¢#ƒ²ö&¦V7BÖf—C¢6öçF–ã²ÐÐ¢æ6öçG&öÂ×&–Ö'’²Ö–â×v–GFƒ¢##ƒ²&÷&FW"Ö6öÆ÷#¢3C6c3S²&6¶w&÷VæC¢3C6c3S²6öÆ÷#¢v†—FS²ÐÐ¢æ6öçG&öÂ×&–Ö'“¦†÷fW"²&6¶w&÷VæC¢3#F36S²ÐÐ¢ç&V6÷&BÖ–6öâ²F—7Æ“¢w&–C²v–GFƒ¢#Gƒ²†V–v‡C¢#Gƒ²Æ6RÖ—FV×3¢6VçFW#²&÷&FW"×&F—W3¢SS²&6¶w&÷VæC¢6CcFcFc²ÐÐ¢ç&V6÷&BÖ–6öâ’²v–GFƒ¢—ƒ²†V–v‡C¢—ƒ²&÷&FW"×&F—W3¢'ƒ²&6¶w&÷VæC¢v†—FS²ÐÐ¢æ6öçG&öÂÖæW‡B²6öÆ÷#¢f"‚ÒÖ66VçB“²ÐÐ¢ç&7F–6RÖ7F–öç2²F—7Æ“¢w&–C²w&–B×FV×ÆFRÖ6öÇVÖç3¢&WVBƒ"ÂÖ–æÖ‚ƒÂg"’“²v¢#Gƒ²Ö&v–â×F÷¢'ƒ²ÐÐ¢æ7F–öâÖ6&B²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²v¢Gƒ²†V–v‡C¢s'ƒ²FF–æs¢‚#ƒ²&÷&FW#¢‚6öÆ–Bf"‚ÒÖ&÷&FW"“²&÷&FW"×&F—W3¢gƒ²&6¶w&÷VæC¢v†—FS²FW‡BÖÆ–vã¢ÆVgC²ÐÐ¢æ7F–öâÖ6&C¦†÷fW"²&6¶w&÷VæC¢6cFfcc²ÐÐ¢æ7F–öâÖ6&Bâ7ã¦Æ7BÖ6†–ÆB²F—7Æ“¢w&–C²v¢ƒ²ÐÐ¢æ7F–öâÖ6&B7G&öær²6öÆ÷#¢3ƒ3“&3²föçB×6—¦S¢gƒ²ÐÐ¢æ7F–öâÖ6&B6ÖÆÂ²6öÆ÷#¢3csccƒ²föçB×6—¦S¢ƒ²ÐÐ¢æ7F–öâÖ–6öâ²F—7Æ“¢w&–C²fÆWƒ¢3Gƒ²v–GFƒ¢3Gƒ²†V–v‡C¢3Gƒ²Æ6RÖ—FV×3¢6VçFW#²&÷&FW"×&F—W3¢ƒ²&6¶w&÷VæC¢f"‚Ò×6vR“²6öÆ÷#¢f"‚ÒÖ66VçB“²ÐÐ¢æ†VÇÖ–6öâ²föçB×6—¦S¢—ƒ²föçB×vV–v‡C¢ƒ²ÐÐ¢ç7VÖÖ'’Ö7F–öâ²&÷&FW"Ö6öÆ÷#¢f"‚ÒÖ66VçB“²&6¶w&÷VæC¢f"‚ÒÖ66VçB“²ÐÐ¢ç7VÖÖ'’Ö7F–öã¦†÷fW"²&6¶w&÷VæC¢f"‚ÒÖ66VçB“²G&ç6f÷&Ó¢G&ç6ÆFU’‚Ó‚“²ÐÐ¢ç7VÖÖ'’Ö7F–öâ7G&öærÂç7VÖÖ'’Ö7F–öâ6ÖÆÂ²6öÆ÷#¢v†—FS²ÐÐ¢ç7VÖÖ'’Ö–6öâ²Æ–vâÖ6öçFVçC¢6VçFW#²v¢7ƒ²ÐÐ¢ç7VÖÖ'’Ö–6öâ’²v–GFƒ¢‡ƒ²†V–v‡C¢'ƒ²&÷&FW"×&F—W3¢ƒ²&6¶w&÷VæC¢f"‚ÒÖ66VçB“²ÐÐ¢ç7VÖÖ'’Ö–6öâ“¦çF‚Ö6†–ÆBƒ"’²v–GFƒ¢7ƒ²ÐÐ¢ç&—f7’Öæ÷FR²÷6—F–öã¢'6öÇWFS²&–v‡C¢#‡ƒ²&÷GFöÓ¢ƒ²ÆVgC¢#‡ƒ²Ö&v–ã¢²6öÆ÷#¢3csccƒ²föçB×6—¦S¢ƒ²FW‡BÖÆ–vã¢6VçFW#²ÐÐ¢ç6öÆòÖ–çFW'f–WvW"²&6¶w&÷VæC¢&F–ÂÖw&F–VçB†6—&6ÆRBSRCRRÂ6cffcbÂ6F6V&ScRÂ6CSFCbR“²ÐÐ¢ç6öÆòÖ–çFW'f–WvW"çVW7F–öâÖ6&B²Ö‚×v–GFƒ¢Ö–âƒS#‚ÂS‚R“²ÐÐ¢æ–çFW'f–WvW"ÖfF"²v–GFƒ¢Ö–âƒ#CW‚Â3bR“²Ö‚Ö†V–v‡C¢“S²ö&¦V7BÖf—C¢6öçF–ã²f–ÇFW#¢G&÷×6†F÷rƒ'‚g‚&v"ƒ2c2S2ò"R’“²ÐÐ¢ç'FæW"×&7F–6RÖ6çf2²†V–v‡C¢WFó²Ö–âÖ†V–v‡C¢C3ƒ²FF–æs¢gƒ²&6¶w&÷VæC¢6Vc&Sc²ÐÐ¢ç'FæW"×&7F–6RÖ6çf2æ†÷7B×'F2×æVÂ²Ö–â×v–GFƒ¢²ÐÐ¢ç'FæW"×&7F–6RÖ6çf2ç'F2×f–FVòÖw&–B²Ö&v–â×F÷¢ƒ²ÐÐ¢çG&ç67&—BÖÆ—fRÖÖWF²F—7Æ“¢fÆWƒ²Ö–âÖ†V–v‡C¢gƒ²§W7F–g’Ö6öçFVçC¢fÆW‚ÖVæC²v¢Gƒ²Ö&v–â×F÷¢Gƒ²6öÆ÷#¢3csccƒ²föçB×6—¦S¢ƒ²ÐÐ¢ç7FGW2ÖF÷Bæ—2×&V6÷&F–ær²&6¶w&÷VæC¢6CcFcFc²æ–ÖF–öã¢&V6÷&F–ær×VÇ6Rã'2V6RÖ–âÖ÷WB–æf–æ—FS²ÐÐ¢ç7FGW2ÖF÷Bæ—2Ö–FÆR²&6¶w&÷VæC¢6#vc²ÐÐ¢ç&V6÷&F–ær×7F÷²&6¶w&÷VæC¢6C6c6#²&÷&FW"Ö6öÆ÷#¢6C6c6#²ÐÐ¢æ6öçG&öÂÖ'WGFöã¦F—6&ÆVB²7W'6÷#¢FVfVÇC²÷6—G“¢ãSS²ÐÐ¢ç7VÖÖ'’Ö7F–öã¦F—6&ÆVB²7W'6÷#¢FVfVÇC²÷6—G“¢ãc²ÐÐ¤¶W–g&ÖW2&V6÷&F–ær×VÇ6R²SR²&÷‚×6†F÷s¢W‚&v"ƒ#Bs’s’ò2R“²ÒÐÐ Ð¢ò¢†—7F÷'’¢ðÐ¢æ†—7F÷'’×f–Wr²Ö–â×v–GFƒ¢“#ƒ²Ö–âÖ†V–v‡C¢S²FF–æs¢‡‚#‡‚#‡ƒ²ÐÐ¢æ†—7F÷'’Ö†VF–ær²†V–v‡C¢ƒGƒ²ÐÐ¢æ†—7F÷'’Ö†VF–ær²Ö&v–â×F÷¢Gƒ²ÐÐ¢æ†—7F÷'’×FööÆ&"²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²§W7F–g’Ö6öçFVçC¢76RÖ&WGvVVã²†V–v‡C¢3'ƒ²Ö&v–âÖ&÷GFöÓ¢Gƒ²ÐÐ¢æ†—7F÷'’Öf–ÇFW'2²F—7Æ“¢fÆWƒ²v¢‡ƒ²ÐÐ¢æf–ÇFW"Ö'WGFöâ²Ö–â×v–GFƒ¢s‡ƒ²†V–v‡C¢3'ƒ²FF–æs¢‡ƒ²&÷&FW#¢‚6öÆ–Bf"‚ÒÖ&÷&FW"“²&÷&FW"×&F—W3¢‡ƒ²&6¶w&÷VæC¢v†—FS²6öÆ÷#¢3csccƒ²föçB×6—¦S¢'ƒ²föçB×vV–v‡C¢c²ÐÐ¢æf–ÇFW"Ö'WGFöâç6VÆV7FVB²&÷&FW"Ö6öÆ÷#¢f"‚ÒÖ66VçB“²&6¶w&÷VæC¢f"‚ÒÖ66VçB“²6öÆ÷#¢v†—FS²ÐÐ¢æ†—7F÷'’ÖÖWF²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²v¢#Gƒ²6öÆ÷#¢3ƒs“S–C²föçB×6—¦S¢ƒ²ÐÐ¢ç6÷'BÖ'WGFöâ²F—7Æ“¢fÆWƒ²Æ–vâÖ—FV×3¢6VçFW#²v¢wƒ²&÷&FW#¢²&6¶w&÷VæC¢G&ç7&VçC²6öÆ÷#¢3csccƒ²föçB×6—¦S¢'ƒ²ÐÐ¢ç6÷'BÖ'WGFöâ–Ör²v–GFƒ¢‡ƒ²†V–v‡C¢‡ƒ²ÐÐ¢æ†—7F÷'’ÖÆ—7B²F—7Æ“¢w&–C²v¢Gƒ²ÐÐ¢æ†—7F÷'’×&V6÷&B²F—7Æ“¢w&–C²w&–B×FV×ÆFRÖ6öÇVÖç3¢#C'‚Ö–æÖ‚ƒÂg"’#ƒ²v–GFƒ¢S²Ö–âÖ†V–v‡C¢CGƒ²FF–æs¢W‚wƒ²&÷&FW#¢‚6öÆ–B6F6SfS3²&÷&FW"×&F—W3¢Gƒ²&6¶w&÷VæC¢v†—FS²&÷‚×6†F÷s¢G‚'‚&v"ƒ2Cb3bòbR“¾5ï‹h‘éì¶»§q«^tXØ[È›Ü™\Žˆ\ÛÛY˜\ŠKX›Ü™\ŠNÈ›Ü™\‹\˜Y]\ÎˆLÈ˜XÚÙÜ›Ý[™ˆÙ˜™™˜ŽÈÛÛÜŽˆÌNÎL˜ÎÈ›Ûˆ[š\š]È›Û\Ú^™NˆMÈ[™KZZYÚˆKÎÈCB‹š[\šY]Ë[›ÝKYšY[^\™XNŽœXÙZÛ\ˆÈÛÛÜŽˆÎŽMNNÈCB‹™\ËY^˜XÝ\[™[ÈX\™Ú[‹]ÜˆMœÈY[™ÎˆMMœÈ›Ü™\Žˆ\ÛÛY˜\ŠKX›Ü™\ŠNÈ›Ü™\‹\˜Y]\ÎˆLœÈ˜XÚÙÜ›Ý[™ˆÙŽŒÎÈÛÛÜŽˆÌNÎL˜ÎÈ›Û\Ú^™NˆMÈCB‹™\ËY^˜XÝ\[™[ÈX\™Ú[ŽˆÜÈÛÛÜŽˆÍŒÍŽÈ›Û\Ú^™NˆLÜÈ[™KZZYÚˆKÎÈCB‹š[\šY]Ë[›ÝKZ[ÈX\™Ú[ŽˆLMœÈÛÛÜŽˆÍŒÍŽÈ›Û\Ú^™NˆLœÈCB‹™X[ÙËYÛ™HÈÚYˆL	NÈZ[‹ZZYÚˆÈCBƒBYYXH
+X^]ÚYˆLL
+HÃBˆœÚYX˜\ˆÈ›^X˜\Ú\ÎˆMÍœÈCBˆšÛYK]šY]ÈÈY[™Ë\šYÚˆŽÈY[™Ë[YˆŽÈCBˆšÛYKZXY[™ÈHÈX^]ÚYˆØ[ÊL	HHÎ
+NÈ›Û\Ú^™NˆÌœÈCBˆšÛYKXœ˜[™[ÙÛÈÈÚYˆÍŒÈZYÚˆMÈCBˆšÛYKXØ\™ÈY[™ÎˆMÈCBˆšÛYKXØ\™XÛÜHˆÈ›Û\Ú^™NˆNÈCBˆšÛYKXØ\™XÛÜHÈ›Û\Ú^™NˆL\ÈCBˆšÛYKZXÛÛ‹Y\ØÈÈ›^X˜\Ú\ÎˆœÈÚYˆœÈZYÚˆœÈCBˆšÛYKXØ\™ZXÛÛˆÈÚYˆÍÈZYÚˆÍÈCBˆ˜]ÛˆÈ›Û\Ú^™NˆL\ÈCBˆœ˜XÝXÙK]šY]ÈÈY[™Ë\šYÚˆNÈY[™Ë[YˆNÈCBˆœ˜XÝXÙKXÛÛ›ÛÈÈØ\ˆœÈCBˆ˜ÛÛ›ÛX]ÛˆÈY[™ÎˆÈ›Û\Ú^™NˆLÈCBˆ˜ÛÛ›Û\š[X\žHÈZ[‹]ÚYˆMÌÈCBˆœ™\Ü]šY]Ëš\ÝÜžK]šY]ËœÙ][™ÜË]šY]ÈÈZ[‹]ÚYˆNÈCBŸCBYYXH
+X^]ÚYˆL
+HÃBˆšÛYKZXY[™ÈÈY[™Ë]ÜˆÈCBˆšÛYKZXY[™ÈHÈX^]ÚYˆØ[ÊL	HHÌŒ
+NÈ›Û\Ú^™NˆÜÈCBˆšÛYKXœ˜[™[ÙÛÈÈÜˆLœÈšYÚˆŒÈÚYˆÌÈZYÚˆLŒÈCBˆšÛYKXØ\™YÜšYÈÜšY][\]KXÛÛ[[œÎˆYœŽÈØ\ˆMÈX\™Ú[‹]Üˆ\ÈCBˆšÛYKXØ\™ÈZYÚˆŒM\ÈCBˆœÝ\XØ\™ÈZYÚˆ]]ÎÈZ[‹ZZYÚˆŒÈCBˆšÛYKYXÛÜ˜][ÛˆÈÜXÚ]NˆÎÈCBˆœ˜XÝXÙK]šY]ÈÈZ[‹]ÚYˆNÈCBŸCBƒBYYXH
+X^ZZYÚˆŒ
+HÃBˆšÛYKYXÛÜ˜][ÛˆÈZYÚˆLMÈCBˆØ]™HÈZYÚˆLLÈCBˆØ]™KX˜XÚÈÈZYÚˆLMÈCBˆØ]™KYœ›ÛÈZYÚˆL\ÈCBˆœ˜XÝXÙK]šY]ÈÈY[™ÎˆMÈCBˆœ˜XÝXÙKZXY[™ÈÈZYÚˆÌœÈCBˆœ˜XÝXÙKXØ[˜\ÈÈZYÚˆÍœÈX\™Ú[‹]ÜˆLÈCBˆ˜[œØÜš\XØ\™ÈZYÚˆÈX\™Ú[‹]ÜˆLœÈCBˆ˜[œØÜš\\[™[ÈZYÚˆLLÈCBˆœ˜XÝXÙKXÛÛ›ÛÈÈZYÚˆœÈX\™Ú[‹]ÜˆLœÈCBˆ˜ÛÛ›ÛX]ÛˆÈZYÚˆœÈCBˆœ˜XÝXÙKXXÝ[ÛœÈÈX\™Ú[‹]ÜˆÈCBˆ˜XÝ[Û‹XØ\™ÈZYÚˆŒÈCBˆš\ÝÜžK]šY]ÈÈY[™ÎˆMNÈCBˆš\ÝÜžKZXY[™ÈÈZYÚˆÌÈCBˆš\ÝÜžK]ÛÛ˜\ˆÈX\™Ú[‹X›ÝÛNˆLÈCBˆš\ÝÜžK[\ÝÈØ\ˆ\ÈCBˆš\ÝÜžK\™XÛÜ™ÈZ[‹ZZYÚˆLŽÈCBˆœ™\Ü]šY]ÈÈY[™ÎˆMŒÈCBˆœ™\ÜZXY[™ÈÈZYÚˆœÈCBˆ›Ý™\˜[XØ\™˜œ™XZÙÝÛ‹XØ\™ÈZYÚˆMœÈCBˆœ™\Ü[ZYKYÜšYÈX\™Ú[‹]ÜˆLœÈCBˆ›Y]šXÜËXØ\™™™YY˜XÚËXØ\™ÈZYÚˆMÎÈCBˆ›Y]šXËYÜšYÈX\™Ú[‹]ÜˆÈCBˆ›Y]šXË][HÈZYÚˆLLÈCBˆœÜYXÚXØ\™ÈZYÚˆŒŒÈX\™Ú[‹]ÜˆLœÈCBˆ˜[œØÜš\\›ÝÜÈÈØ\ˆœÈX\™Ú[‹]ÜˆÈCBˆ˜[œØÜš\\›ÝÈÈZ[‹ZZYÚˆœÈCBˆ˜[œØÜš\\›ÝË˜[œØÜš\Y[ÈX^ZZYÚˆLÈCBˆœ™\ÜY\ØÛZ[Y\ˆÈ›ÝÛNˆÜÈCBˆœÙ][™ÜË]šY]ÈÈY[™ÎˆMNÈCBˆœÙ][™ÜËZXY[™ÈÈZYÚˆÌÈCBˆœÙ][™ÜËYÜšYÈØ\ˆLMœÈCBˆœÙ][™ËXØ\™ÈZYÚˆNMÈCBŸCBYYXH
+X^ZZYÚˆÎ
+HÃBˆœ˜XÝXÙKXØ[˜\ÈÈZYÚˆÈCBˆ˜[œØÜš\XØ\™ÈZYÚˆŒŒÈCBˆ˜[œØÜš\\[™[ÈZYÚˆLÈCBˆ˜XÝ[Û‹XØ\™ÈZYÚˆMÈCBˆ›Ý™\˜[XØ\™˜œ™XZÙÝÛ‹XØ\™ÈZYÚˆMLœÈCBˆ›Y]šXÜËXØ\™™™YY˜XÚËXØ\™ÈZYÚˆMŒÈCBˆ›Y]šXË][HÈZYÚˆMœÈCBˆœÜYXÚXØ\™ÈZYÚˆŒÈCBˆš\ÝÜžK\™XÛÜ™ÈZ[‹ZZYÚˆLMœÈCBˆœÙ][™ËXØ\™ÈZYÚˆNÈCBŸCBƒBYYXH
+X^]ÚYˆÍŒ
+HÃBˆœ˜XÝXÙK]šY]Ë\\™\ˆœ˜XÝXÙKXÛÛ›ÛÈÈZYÚˆ]]ÎÈZ[‹ZZYÚˆÈ›^]Ü˜\ˆÜ˜\ÈCBŸCBƒBYYXH
+X^]ÚYˆÍŒ
+H[™
+X^ZZYÚˆŒ
+HÃBˆœ˜XÝXÙK]šY]Ë\\™\ˆœ˜XÝXÙKXÛÛ›ÛÈÈZYÚˆ]]ÎÈZ[‹ZZYÚˆÈCBŸCBƒB‹ÊˆÛÛœÛÛY]Y™Yš[™[Y[È›Üˆ[YHÛÛÜœËÙ][™ÜÈ^[Ý][™˜\œ›ÝÈÚ[™ÝÜËˆ
+‹ÃB‹˜\Yœ˜[YHÃBˆKXXØÙ[\ÛÙˆÛÛÜ‹[Z^
+[ˆÜ™Ø‹˜\ŠKXXØÙ[
+HL‰KÚ]JNÃBˆKXXØÙ[X›Ü™\ŽˆÛÛÜ‹[Z^
+[ˆÜ™Ø‹˜\ŠKXXØÙ[
+H‰KÚ]JNÃBˆKXXØÙ[\Ý›Û™ÎˆÛÛÜ‹[Z^
+[ˆÜ™Ø‹˜\ŠKXXØÙ[
+HÍ	K˜\ŠKY›Ü™\Ý
+JNÃBŸCB‹›˜]‹ZXÛÛˆÈ\Ü^Nˆ›ØÚÎÈš[ˆ›Û™NÈÝ›ÚÙNˆÝ\œ™[ÛÛÜŽÈÝ›ÚÙK]ÚYˆKŽÈÝ›ÚÙK[[™XØ\ˆ›Ý[™ÈÝ›ÚÙK[[™Z›Ú[Žˆ›Ý[™ÈCB‹œÙ][™ÜË[˜]‹ZXÛÛˆÃBˆ\Ü^Nˆ›ØÚÎÈ›^ˆ\ÈÚYˆ\ÈZYÚˆ\ÈØš™XÝYš]ˆÛÛZ[ŽÃBˆš[\ŽˆœšYÚ™\ÜÊ
+H[™\
+JNÃBŸCB‹œÙ][™ËZXÛÛˆÝ™ÈÈÚYˆŒ\ÈZYÚˆŒ\ÈCB‹œ›Ùš[KX]˜]\ˆÈ\Ü^NˆÜšYÈ›^ˆÈÚYˆÈZYÚˆÈXÙKZ][\ÎˆÙ[\ŽÈ›Ü™\‹\˜Y]\ÎˆL	NÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[\ÛÙ
+NÈÛÛÜŽˆ˜\ŠKXXØÙ[
+NÈCB‹œ›Ùš[K\[™[ˆœ›Ùš[KX]˜]\ˆÈ›^ˆÈZ[‹]ÚYˆÈÚYˆÈZYÚˆÈ›Ü™\‹\˜Y]\ÎˆL	NÈCB‹œ›Ùš[KX]˜]\ˆÝ™ÈÈÚYˆÌœÈZYÚˆÌœÈCB‹œ›Ùš[K\[™[ˆÜ[Ž›XÚ[
+ŠHÈZ[‹]ÚYˆÈCB‹œ›Ùš[K\[™[ÛX[ÈÝ™\™›ÝÎˆY[ŽÈ^[Ý™\™›ÝÎˆ[\Ú\ÎÈÚ]K\ÜXÙNˆ›ÝÜ˜\ÈCB‹œ›Ùš[KX˜XÚÙ›ÜÈ‹Z[™^ˆÌNÈCB‹œ›Ùš[KYX[ÙÈÈÜÚ][ÛŽˆ™[]]™NÈ\Ü^NˆÜšYÈØ\ˆMœÈÚYˆZ[ŠLŒL	JNÈY[™ÎˆÌœÈ›Ü™\Žˆ\ÛÛY˜\ŠKX›Ü™\ŠNÈ›Ü™\‹\˜Y]\ÎˆŒÈ˜XÚÙÜ›Ý[™ˆÚ]NÈ›Þ\ÚYÝÎˆ™ØŠLÈˆÍˆÈŒ	JNÈCB‹œ›Ùš[KYX[ÙÈˆÈX\™Ú[ŽˆLLÎÈÛÛÜŽˆÌNÎL˜ÎÈ›Û\Ú^™NˆŒœÈCB‹œ›Ùš[KYšY[È\Ü^NˆÜšYÈØ\ˆÜÈÛÛÜŽˆÌNÎL˜ÎÈ›Û\Ú^™NˆLÜÈ›Û]ÙZYÚˆLÈCB‹œ›Ùš[KYšY[[œ]œ›Ùš[KYšY[^\™XHÈÚYˆL	NÈY[™ÎˆL\LœÈ›Ü™\Žˆ\ÛÛY˜\ŠKX›Ü™\ŠNÈ›Ü™\‹\˜Y]\Îˆ\È˜XÚÙÜ›Ý[™ˆÚ]NÈÛÛÜŽˆÌNÎL˜ÎÈ›Ûˆ[š\š]È›Û]ÙZYÚˆÈCB‹œ›Ùš[KYšY[^\™XHÈ™\Ú^™Nˆ™\XØ[ÈCB‹œ›Ùš[KZ[ÈX\™Ú[ŽˆMÜÈÛÛÜŽˆ˜\ŠK[]]Y
+NÈ›Û\Ú^™NˆLœÈCB‹œ›Ùš[KYX[ÙËXXÝ[ÛœÈÈ\Ü^Nˆ›^È\ÝYžKXÛÛ[ˆ›^Y[™ÈØ\ˆLÈCB‹œ›Ùš[KYX[ÙËXXÝ[ÛœÈ˜]Û‹œ›Ùš[KYX[ÙËXXÝ[ÛœÈœÙ][™ËX]ÛˆÈZ[‹]ÚYˆLŒÈZ[‹ZZYÚˆÈZYÚˆÈCB‹œÙ][™ÜË]šY]ÈÈ\Ü^Nˆ›^ÈZ[‹ZZYÚˆL	NÈ›^Y\™XÝ[ÛŽˆÛÛ[[ŽÈY[™ÎˆMŒÈCB‹œÙ][™ÜËZXY[™ÈÈ›^ˆLÈZYÚˆLÈCB‹œÙ][™ÜËYÜšYÈ\Ü^NˆÜšYÈ›^ˆH]]ÎÈÜšY][\]KXÛÛ[[œÎˆ™\X]
+‹Z[›X^
+YœŠJNÈÜšY][\]K\›ÝÜÎˆ™\X]
+ËZ[›X^
+NYœŠJNÈØ\ˆLœMœÈCB‹œÙ][™ËXØ\™ÈZYÚˆ]]ÎÈZ[‹ZZYÚˆNÈY[™ÎˆMMœÈ›Ü™\‹\˜Y]\ÎˆMœÈCB‹šÛYKZXÛÛ‹Y\ØÈÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[\ÛÙ
+NÈCB‹™ØÝ[Y[ËY\ØÈÈ˜XÚÙÜ›Ý[™ˆÛÛÜ‹[Z^
+[ˆÜ™Ø‹˜\ŠKXXØÙ[
+H	KÚ]JNÈCB‹šXY[™Ë][™\›[™HÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[
+NÈCB‹˜]Û‹\š[X\žHÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[
+NÈCB‹˜]Û‹\š[X\žNšÝ™\ˆÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[\Ý›Û™ÊNÈCB‹˜]Û‹[Ý][™HÈ›Ü™\‹XÛÛÜŽˆ˜\ŠKXXØÙ[X›Ü™\ŠNÈCB‹˜ÛÛ›Û\š[X\žHÈ›Ü™\‹XÛÛÜŽˆ˜\ŠKXXØÙ[
+NÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[
+NÈCB‹˜ÛÛ›Û\š[X\žNšÝ™\ˆÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[\Ý›Û™ÊNÈCB‹›˜]‹Z][NšÝ™\‹›˜]‹Z][Kš\ËXXÝ]™HÈ˜XÚÙÜ›Ý[™ˆÛÛÜ‹[Z^
+[ˆÜ™Ø‹˜\ŠKXXØÙ[
+HÌ	K˜\ŠKY›Ü™\Ý
+JNÈCB‹Ü˜\‹Z\ÝÜžKXÛÛ›ÛÈ]ÛˆÈÛÛÜŽˆ˜\ŠKXXØÙ[
+NÈCB‹œØÛÜ™K]˜XÚÈHÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[
+NÈCB‹˜ÛÛÜ‹XÚÚXÙK˜ÚÜÙ[ˆÈ›Ü™\‹XÛÛÜŽˆ˜\ŠKXXØÙ[
+NÈCB‹œÙ][™ËX]ÛŽšÝ™\ˆÈ˜XÚÙÜ›Ý[™ˆ˜\ŠKXXØÙ[\ÛÙ
+NÈCBƒBYYXH
+X^]ÚYˆLL
+HÃBˆœ™\Ü]šY]Ëš\ÝÜžK]šY]ËœÙ][™ÜË]šY]ÈÈZ[‹]ÚYˆÈCBˆœ˜XÝXÙK]šY]ÈÈZ[‹]ÚYˆÈCBŸCBƒBYYXH
+X^]ÚYˆL
+HÃBˆœÙ][™ÜË]šY]ÈÈ\Ü^Nˆ›ØÚÎÈCBˆœÙ][™ÜËZXY[™ÈÈZYÚˆ]]ÎÈZ[‹ZZYÚˆLÈCBˆœÙ][™ÜËYÜšYÈÜšY][\]KXÛÛ[[œÎˆYœŽÈÜšY][\]K\›ÝÜÎˆ›Û™NÈÜšYX]]Ë\›ÝÜÎˆZ[›X^
+N]]ÊNÈCBŸCBƒBYYXH
+X^]ÚYˆÍŒ
+HÃBˆ›ÙHÈZ[‹]ÚYˆÈZ[‹ZZYÚˆÈCBˆ˜\Yœ˜[YHÈZ[‹]ÚYˆÈZ[‹ZZYÚˆÈ›^Y\™XÝ[ÛŽˆÛÛ[[ŽÈ›Ü™\‹\˜Y]\ÎˆÈCBˆ˜\[XZ[ˆÈÜ™\ŽˆNÈZYÚˆ]]ÎÈZ[‹ZZYÚˆÈCBˆœÚYX˜\ˆÈÜ™\ŽˆŽÈ\Ü^Nˆ›ØÚÎÈ›^ˆÈÚYˆL	NÈZYÚˆÈY[™ÎˆœÈ›Ü™\‹\˜Y]\ÎˆÈCBˆ˜œ˜[™[ØÚÝ\œÚYX˜\‹Y]šY\ˆÈ\Ü^Nˆ›Û™NÈCBˆœÚYK[˜]šYØ][ÛˆÈ\Ü^NˆÜšYÈÚYˆL	NÈZYÚˆL	NÈÜšY][\]KXÛÛ[[œÎˆ™\X]
+KZ[›X^
+YœŠJNÈØ\ˆÜÈCBˆ›˜]‹Z][HÈ›^Y\™XÝ[ÛŽˆÛÛ[[ŽÈ\ÝYžKXÛÛ[ˆÙ[\ŽÈØ\ˆœÈZYÚˆMœÈZ[‹ZZYÚˆMœÈY[™ÎˆœÈ›Û\Ú^™NˆL\ÈCBˆ›˜]‹Z][HÜ[ˆÈ\Ü^Nˆ›ØÚÎÈÝ™\™›ÝÎˆY[ŽÈX^]ÚYˆL	NÈ^[Ý™\™›ÝÎˆ[\Ú\ÎÈÚ]K\ÜXÙNˆ›ÝÜ˜\ÈCBˆ›˜]‹ZXÛÛ‹œÙ][™ÜË[˜]‹ZXÛÛˆÈ›^ˆŒÜÈÚYˆŒÜÈZYÚˆŒÜÈCBˆ˜\]Ü˜\ˆÈ›^X˜\Ú\ÎˆÈZYÚˆÈY[™Ë[YˆœÈCBˆÜ˜\‹Z\ÝÜžKXÛÛ›ÛÈÈØ\ˆÈX\™Ú[‹\šYÚˆÈCBˆÜ˜\‹Z\ÝÜžKXÛÛ›ÛÈ]ÛˆÈÚYˆœÈCBˆÜ˜\‹XÛÛ^ÈØ\ˆœÈ›Û\Ú^™NˆLœÈCBˆÜ˜\‹[XYˆÈ›^X˜\Ú\ÎˆMœÈÚYˆMœÈZYÚˆMœÈCBˆÚ[™ÝËXÛÛ›ÛÈ]ÛˆÈÚYˆÍÈCBˆÚ[™ÝËXÛÛ›ÛÈ[YÈÈÚYˆM\ÈZYÚˆM\ÈCBˆšÛYK]šY]ÈÈY[™ÎˆNÈCBˆšÛYKZXY[™ÈÈY[™Ë]ÜˆMœÈCBˆšÛYKZXY[™ÈHÈX^]ÚYˆ›Û™NÈ›Û\Ú^™NˆÛ[\
+\ÝËÌœ
+NÈCBˆšÛYKXœ˜[™[ÙÛÈÈÜˆÈšYÚˆL	NÈÚYˆÌÈZYÚˆLŒÈ˜[œÙ›Ü›Nˆ˜[œÛ]V
+L	JNÈCBˆšÛYKXØ\™YÜšYÈÜšY][\]KXÛÛ[[œÎˆYœŽÈØ\ˆMÈX\™Ú[‹]ÜˆŽÈCBˆšÛYKXØ\™ÈZYÚˆ]]ÎÈZ[‹ZZYÚˆŒÈY[™ÎˆMÈCBˆšÛYKXØ\™Z[›ÈÈØ\ˆLœÈZYÚˆ]]ÎÈZ[‹ZZYÚˆNÈCBˆšÛYKXØ\™XÛÜHÈY[™Ë\šYÚˆÈCBˆšÛYKXØ\™XÛÜHˆÈ›Û\Ú^™NˆNÈCBˆšÛYKXØ\™XÛÜHÈ›Û\Ú^™NˆLÜÈCBˆšÛYKZXÛÛ‹Y\ØÈÈ›^X˜\Ú\ÎˆNÈÚYˆNÈZYÚˆNÈCBˆšÛYKXØ\™ZXÛÛˆÈÚYˆÌœÈZYÚˆÌœÈCBˆœÝ\XXÝ[ÛœÈÈX\™Ú[‹]ÜˆLœÈCBˆ˜]ÛˆÈZ[‹ZZYÚˆMÈY[™ÎˆÈ›Û\Ú^™NˆLÜÈCBˆœ˜XÝXÙK]šY]Ëš\ÝÜžK]šY]Ëœ™\Ü]šY]ËœÙ][™ÜË]šY]ÈÈZ[‹]ÚYˆÈY[™ÎˆMœMÈCBˆœYÙKZXY[™ÈHÈ›Û\Ú^™NˆÈCBˆœYÙKZXY[™ÈÈ›Û\Ú^™NˆLÜÈCBˆœ˜XÝXÙKZXY[™ÈÈZYÚˆ]]ÎÈZ[‹ZZYÚˆÎÈCBˆœ˜XÝXÙKXØ[˜\ÈÈZYÚˆÛ[\
+ŒLÍ]šÌ
+NÈX\™Ú[‹]ÜˆÈCBˆœ\™\‹\˜XÝXÙKXØ[˜\ÈÈZYÚˆ]]ÎÈZ[‹ZZYÚˆÈCBˆš[\šY]Ù\‹X]˜]\ˆÈÚYˆZ[ŠNÎ	JNÈCBˆœÛÛËZ[\šY]Ù\ˆœ]Y\Ý[Û‹XØ\™ÈX^]ÚYˆZ[ŠLŒŽ	JNÈCBˆ˜[œØÜš\XØ\™ÈZYÚˆ]]ÎÈX\™Ú[‹]ÜˆLœÈY[™ÎˆLœÈCBˆ˜[œØÜš\ZXY\ˆÈØ\ˆÈCBˆ˜[œØÜš\]]HˆÈ›Û\Ú^™NˆLÜÈCBˆœ™XÛÜ™\Ý]\ÈÈØ\ˆ\È›Û\Ú^™NˆL\ÈCBˆ˜[œØÜš\\[™[ÈZYÚˆLÌÈCBˆ˜[œØÜš\\[™[^\™XHÈY[™ÎˆLœLœLœÈ›Û\Ú^™NˆM\ÈCBˆœ˜XÝXÙKXÛÛ›ÛÈÈZYÚˆ]]ÎÈ›^]Ü˜\ˆÜ˜\ÈX\™Ú[‹]ÜˆLœÈCBˆ˜ÛÛ›ÛX]ÛˆÈ›^ˆHHLÌÈZYÚˆÈY[™ÎˆÈ›Û\Ú^™NˆL\ÈCBˆ˜ÛÛ›Û\š[X\žHÈZ[‹]ÚYˆLÌÈCBˆœ˜XÝXÙKXXÝ[ÛœÈÈÜšY][\]KXÛÛ[[œÎˆYœŽÈØ\ˆLÈCBˆ˜XÝ[Û‹XØ\™ÈZ[‹]ÚYˆÈZ[‹ZZYÚˆÈZYÚˆ]]ÎÈY[™ÎˆLLœÈCBˆš\ÝÜžK]ÛÛ˜\ˆÈZYÚˆ]]ÎÈ›^]Ü˜\ˆÜ˜\ÈØ\ˆMœÈCBˆš\ÝÜžK[Y]HÈÚYˆL	NÈ\ÝYžKXÛÛ[ˆÜXÙKX™]ÙY[ŽÈCBˆš\ÝÜžK\™XÛÜ™ÈÜšY][\]KXÛÛ[[œÎˆYœŽÈØ\ˆLÈY[™ÎˆMÈCBˆœ™XÛÜ™\\œÛÛ‹œ™XÛÜ™X[œÝÙ\ˆÈ›Ü™\‹\šYÚˆÈCBˆœ™XÛÜ™X[œÝÙ\ˆÈY[™ÎˆÈCBˆœ™XÛÜ™\ØÛÜ™HÈÜšYXÛÛ[[ŽˆNÈ›^Y\™XÝ[ÛŽˆ›ÝÎÈ[YÛ‹Z][\ÎˆÙ[\ŽÈØ\ˆLÈY[™ÎˆÈCBˆœ™XÛÜ™\ØÛÜ™HˆÜ[Ž›XÚ[
+ŠHÈX\™Ú[‹]ÜˆÈCBˆœØÛÜ™K]˜XÚÈÈ\Ü^Nˆ›Û™NÈCBˆœ™\ÜZXY[™ÈÈZYÚˆ]]ÎÈZ[‹ZZYÚˆœÈ›^Y\™XÝ[ÛŽˆÛÛ[[ŽÈØ\ˆLœÈY[™ËX›ÝÛNˆMÈCBˆœ™\ÜY]HÈX^]ÚYˆ›Û™NÈ^X[YÛŽˆYÈCBˆœ™\Ü]ÜYÜšYœ™\Ü[ZYKYÜšYÈÜšY][\]KXÛÛ[[œÎˆYœŽÈØ\ˆLœÈCBˆ›Ý™\˜[XØ\™˜œ™XZÙÝÛ‹XØ\™›Y]šXÜËXØ\™™™YY˜XÚËXØ\™ÈZYÚˆ]]ÎÈZ[‹ZZYÚˆNÈY[™ÎˆLÜÈCBˆ›Ý™\˜[XØ\™ÈZ[‹ZZYÚˆŒ\ÈCBˆœÜYXÚXØ\™ÈZYÚˆ]]ÎÈZ[‹ZZYÚˆÈCBˆœ™\ÜY\ØÛZ[Y\ˆÈÜÚ][ÛŽˆÝ]XÎÈX\™Ú[ŽˆMÈCBˆœÜYXÚZXY\ˆÈ[YÛ‹Z][\Îˆ›^\Ý\È›^Y\™XÝ[ÛŽˆÛÛ[[ŽÈØ\ˆLÈCBˆœ™\Ü]XœÈÈX^]ÚYˆL	NÈÝ™\™›ÝË^ˆ]]ÎÈCBˆœÙ][™ÜËZXY[™ÈÈZYÚˆ]]ÎÈZ[‹ZZYÚˆLÈCBˆœÙ][™ËXØ\™ÈY[™ÎˆM\ÈCBˆœÙ][™ËXÛÛ›ÛÈÈÜšY][\]KXÛÛ[[œÎˆZ[›X^
+YœŠNÈX\™Ú[‹]ÜˆŒœÈCBˆ˜XØÛÝ[\[™[ÈØ\ˆLÈ›^]Ü˜\ˆÜ˜\ÈCBˆ˜XØÛÝ[\[™[œÙ][™ËX]ÛˆÈÚYˆ]]ÎÈCBˆœ›Ùš[K\[™[È›^]Ü˜\ˆÜ˜\ÈCBˆœ›Ùš[K\[™[ˆÜ[Ž›XÚ[
+ŠHÈ›^ˆHHØ[ÊL	HH
+NÈCBˆœ›Ùš[K\[™[œÙ][™ËX]ÛˆÈÚYˆL	NÈCBˆ˜ÛÛÜ‹\XÚÙ\ˆÈX\™Ú[‹]ÜˆÈØ\ˆÜÈCBˆ˜ÛÛÜ‹XÚÚXÙHÈÚYˆÍœÈZYÚˆÍœÈCBˆ˜ÛÛÜ‹XÚÚXÙH[YÈÈÚYˆŽ\ÈZYÚˆŽ\ÈCBˆ™X[ÙËX˜XÚÙ›ÜÈY[™ÎˆLœÈCBˆš[YX[ÙËœ›Ùš[KYX[ÙÈÈY[™ÎˆNÈCBˆš[YX[ÙÈ‹œ›Ùš[KYX[ÙÈˆÈ›Û\Ú^™NˆŒÈCBˆœÝ]\Ë]Ø\ÝÈšYÚˆLÈ›ÝÛNˆÎÈYˆLÈX^]ÚYˆ›Û™NÈØ\ˆLÈ›Û\Ú^™NˆLÜÈCBŸCBƒB‹ÊˆÙY\H\™\ˆÛÛœÙ[›ÝÈ[™™XÛÜ™[™ÈÛÛ›ÛÈ[œÚYHH]˜Z[X›H˜XÝXÙH^[Ý]ˆ
+‹ÃB‹œ˜XÝXÙK]šY]Ë\\™\ˆÈ\Ü^Nˆ›^È›^Y\™XÝ[ÛŽˆÛÛ[[ŽÈZ[‹ZZYÚˆL	NÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆœ˜XÝXÙKZXY[™ÈÈ›^ˆÌœÈZYÚˆ]]ÎÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆœ\™\‹\˜XÝXÙKXØ[˜\ÈÈ›^ˆ]]ÎÈZYÚˆ]]ÎÈZ[‹ZZYÚˆÈY[™ÎˆLÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆœË]šY[ËYÜšYÈØ\ˆÈX\™Ú[ŽˆÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆšÜÝ\Ë\[™[œË]šY[ËXØ\™B‹œ˜XÝXÙK]šY]Ë\\™\ˆšÜÝ\Ë\[™[œË]šY[ËXØ\™šY[ÈÈZ[‹ZZYÚˆMLÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆœËXÛÛœÙ[X›ÞÈØ\ˆÜÈX\™Ú[‹]ÜˆÈY[™ÎˆLLœÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆ˜[œØÜš\XØ\™È\Ü^Nˆ›^ÈZYÚˆ]]ÎÈZ[‹ZZYÚˆÈ›^ˆ]]ÎÈ›^Y\™XÝ[ÛŽˆÛÛ[[ŽÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆ˜[œØÜš\\[™[ÈZYÚˆÛ[\
+MœMšLÌ
+NÈ›^ˆ]]ÎÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆœ˜XÝXÙKXÛÛ›ÛÈÈZYÚˆÈX\™Ú[‹]ÜˆLÈ›^ˆ]]ÎÈCB‹œ˜XÝXÙK]šY]Ë\\™\ˆ˜ÛÛ›ÛX]ÛˆÈZYÚˆÈCBƒBYYXH
+X^ZZYÚˆŒ
+HÃBˆœ˜XÝXÙK]šY]Ë\\™\ˆœ˜XÝXÙKZXY[™ÈÈ›^X˜\Ú\ÎˆŽÈCBˆœ˜XÝXÙK]šY]Ë\\™\ˆšÜÝ\Ë\[™[œË]šY[ËXØ\™Bˆœ˜XÝXÙK]šY]Ë\\™\ˆšÜÝ\Ë\[™[œË]šY[ËXØ\™šY[ÈÈZ[‹ZZYÚˆLÌÈCBˆœ˜XÝXÙK]šY]Ë\\™\ˆœËXÛÛœÙ[X›ÞÈØ\ˆœÈY[™ÎˆLÈCBˆœ˜XÝXÙK]šY]Ë\\™\ˆ˜[œØÜš\ZXY\ˆÈX\™Ú[‹X›ÝÛNˆœÈCBˆœ˜XÝXÙK]šY]Ë\\™\ˆ˜[œØÜš\\[™[ÈZYÚˆÈCBˆœ˜XÝXÙK]šY]Ë\\™\ˆ˜[œØÜš\[]™K[Y]HÈZ[‹ZZYÚˆLœÈX\™Ú[‹]ÜˆœÈCBˆœ˜XÝXÙK]šY]Ë\\™\ˆœ˜XÝXÙKXÛÛ›ÛÈÈZYÚˆÈX\™Ú[‹]ÜˆÈCBˆœ˜XÝXÙK]šY]Ë\\™\ˆ˜ÛÛ›ÛX]ÛˆÈZYÚˆÈCBŸCBƒBYYXH
+X^ZZYÚˆÎ
+HÃBˆœ˜XÝXÙK]šY]Ë\\™\ˆšÜÝ\Ë\[™[œË]šY[ËXØ\™Bˆœ˜XÝXÙK]šY]Ë\\™\ˆšÜÝ\Ë\[™[œË]šY[ËXØ\™šY[ÈÈZ[‹ZZYÚˆLLÈCBˆœ˜XÝXÙK]šY]Ë\\™\ˆ˜[œØÜš\\[™[ÈZYÚˆÌœÈCBŸCB

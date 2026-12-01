@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { InterviewPeer, type PeerConnectionStatus } from "./InterviewPeer";
 import type { RoomMessage } from "./protocol";
+import type { QuestionSource } from "../shared/types";
 
 const statusLabels: Record<PeerConnectionStatus, string> = {
   new: "未接続", connecting: "接続中", connected: "接続済み", disconnected: "切断されました", failed: "接続できませんでした", closed: "終了しました",
@@ -13,6 +14,10 @@ export default function JoinApp() {
   const [answerCode, setAnswerCode] = useState("");
   const [status, setStatus] = useState<PeerConnectionStatus>("new");
   const [question, setQuestion] = useState<Extract<RoomMessage, { type: "question" }> | null>(null);
+  const [questionSource, setQuestionSource] = useState<QuestionSource | null>(null);
+  const [partnerQuestion, setPartnerQuestion] = useState("");
+  const [partnerQuestionDraft, setPartnerQuestionDraft] = useState("");
+  const [pendingQuestionId, setPendingQuestionId] = useState<string | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState("");
@@ -23,6 +28,7 @@ export default function JoinApp() {
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const questionRef = useRef<typeof question>(null);
+  const pendingQuestionRef = useRef<{ id: string; text: string } | null>(null);
 
   useEffect(() => { questionRef.current = question; }, [question]);
   useEffect(() => { if (localVideoRef.current) localVideoRef.current.srcObject = localStream; }, [localStream]);
@@ -48,7 +54,33 @@ export default function JoinApp() {
           if (nextStatus === "failed" || nextStatus === "closed") setRemoteStream(null);
         },
         onInvalidMessage: () => setError("受け取ったデータの形式を確認できませんでした。"),
-        onMessage: (message: RoomMessage) => { if (message.type === "question") setQuestion(message); },
+        onMessage: (message: RoomMessage) => {
+          if (message.type === "question-source") {
+            setQuestionSource(message.source);
+            setQuestion(null);
+            setPartnerQuestion("");
+            setNotice("");
+            return;
+          }
+          if (message.type === "question") {
+            setQuestion(message);
+            return;
+          }
+          if (message.type !== "partner-question-result") return;
+          const pending = pendingQuestionRef.current;
+          if (!pending || pending.id !== message.requestId) return;
+          pendingQuestionRef.current = null;
+          setPendingQuestionId(null);
+          if (message.result.ok) {
+            setPartnerQuestion(pending.text);
+            setPartnerQuestionDraft("");
+            setError("");
+            setNotice("質問を面接練習中の人に送りました。");
+          } else {
+            setError(message.result.error);
+            setNotice("");
+          }
+        },
       });
       peerRef.current = session;
       setAnswerCode(answer);
@@ -70,6 +102,22 @@ export default function JoinApp() {
     setNotice(`「${phrase}」を面接相手に送りました。`);
   };
 
+  const sendPartnerQuestion = () => {
+    const text = partnerQuestionDraft.trim();
+    if (!text || status !== "connected" || pendingQuestionRef.current) return;
+    const id = crypto.randomUUID();
+    pendingQuestionRef.current = { id, text };
+    setPendingQuestionId(id);
+    setError("");
+    setNotice("質問を送信しています…");
+    if (!peerRef.current?.send({ type: "partner-question", requestId: id, text })) {
+      pendingQuestionRef.current = null;
+      setPendingQuestionId(null);
+      setNotice("");
+      setError("接続を確認して、もう一度お試しください。");
+    }
+  };
+
   const endSession = () => {
     peerRef.current?.close();
     peerRef.current = null;
@@ -78,6 +126,11 @@ export default function JoinApp() {
     setLocalStream(null);
     setRemoteStream(null);
     setQuestion(null);
+    setQuestionSource(null);
+    setPartnerQuestion("");
+    setPartnerQuestionDraft("");
+    pendingQuestionRef.current = null;
+    setPendingQuestionId(null);
     setAnswerCode("");
     setStatus("closed");
     setConsentVideo(false);
@@ -100,7 +153,19 @@ export default function JoinApp() {
         {!answerCode && <div className="join-consent-box"><strong>参加前に同意してください</strong><label><input type="checkbox" checked={consentVideo} onChange={(event) => setConsentVideo(event.currentTarget.checked)} /> 自分のカメラ映像を面接相手に送信する</label><label><input type="checkbox" checked={consentAudio} onChange={(event) => setConsentAudio(event.currentTarget.checked)} /> 自分のマイク音声を面接相手に送信する</label><p>音声と映像は接続中にのみ利用します。アプリに録音・保存しません。</p><label className="join-code-field"><strong>招待コード</strong><textarea value={offerCode} onChange={(event) => setOfferCode(event.currentTarget.value)} placeholder="面接練習をする人から受け取ったコード" /></label><button className="button button-primary" type="button" disabled={!consentVideo || !consentAudio || !offerCode.trim() || waiting} onClick={() => void join()}>{waiting ? "接続準備中…" : "同意して参加する"}</button></div>}
         {answerCode && <div className="join-answer-box"><strong>回答コードを返してください</strong><p>このコードを面接練習をする人へ共有すると、接続が始まります。</p><textarea readOnly value={answerCode} onFocus={(event) => event.currentTarget.select()} aria-label="回答コード" /><button className="button button-outline" type="button" onClick={endSession}>接続を終了</button></div>}
         {(status === "failed" || status === "disconnected" || status === "closed") && <button className="button button-outline" type="button" onClick={reset}>もう一度接続する</button>}
-      </section><section className="join-question-card" aria-live="polite"><small>面接官からの質問</small><h2>{question?.text ?? "接続すると質問がここに表示されます。"}</h2>{question && <div className="join-ack-actions"><span>相づちを送る</span><button type="button" disabled={status !== "connected"} onClick={() => sendAcknowledgement("はい")}>はい</button><button type="button" disabled={status !== "connected"} onClick={() => sendAcknowledgement("なるほど")}>なるほど</button><button type="button" disabled={status !== "connected"} onClick={() => sendAcknowledgement("分かりました")}>分かりました</button></div>}{notice && <p className="join-notice" role="status">{notice}</p>}{error && <p className="rtc-error" role="alert">{error}</p>}</section></div>
+      </section><section className="join-question-card" aria-live="polite">
+        {questionSource === "partner" ? <>
+          <small>面接練習中の人へ質問を送る</small>
+          <h2>{partnerQuestion || "質問を入力して送信してください。"}</h2>
+          <label className="join-code-field"><strong>質問文</strong><textarea maxLength={2000} value={partnerQuestionDraft} onChange={(event) => setPartnerQuestionDraft(event.currentTarget.value)} placeholder="例：学生時代に一番力を入れたことは何ですか？" /></label>
+          <button className="button button-primary" type="button" disabled={status !== "connected" || !partnerQuestionDraft.trim() || pendingQuestionId !== null} onClick={sendPartnerQuestion}>{pendingQuestionId ? "送信中…" : "質問を送る"}</button>
+        </> : <>
+          <small>{questionSource === "app" ? "面接官からの質問" : "練習形式を待っています"}</small>
+          <h2>{question?.text ?? "接続すると質問がここに表示されます。"}</h2>
+          {question && <div className="join-ack-actions"><span>相づちを送る</span><button type="button" disabled={status !== "connected"} onClick={() => sendAcknowledgement("はい")}>はい</button><button type="button" disabled={status !== "connected"} onClick={() => sendAcknowledgement("なるほど")}>なるほど</button><button type="button" disabled={status !== "connected"} onClick={() => sendAcknowledgement("分かりました")}>分かりました</button></div>}
+        </>}
+        {notice && <p className="join-notice" role="status">{notice}</p>}{error && <p className="rtc-error" role="alert">{error}</p>}
+      </section></div>
     </main>
   </div>;
 }
