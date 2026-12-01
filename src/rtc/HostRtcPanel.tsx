@@ -36,6 +36,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
   const localStreamRef = useRef<MediaStream | null>(null);
   const recordingStartedRef = useRef(false);
   const autoStartRecordingRef = useRef(true);
+  const autoStartNextCallRef = useRef(true);
   const startAttemptRef = useRef(0);
   const startInFlightRef = useRef(false);
   const statusRef = useRef(status);
@@ -115,7 +116,8 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
     const attempt = ++startAttemptRef.current;
     let local: MediaStream | null = null;
     let peer: InterviewPeer | null = null;
-    autoStartRecordingRef.current = true;
+    autoStartRecordingRef.current = autoStartNextCallRef.current;
+    autoStartNextCallRef.current = true;
     setIsStarting(true);
     setError("");
     try {
@@ -132,7 +134,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
           statusRef.current = nextStatus;
           setStatus(nextStatus);
           if (nextStatus === "failed" || nextStatus === "closed") setRemoteStream(null);
-          if (nextStatus === "disconnected" || nextStatus === "failed") {
+          if (nextStatus === "failed") {
             autoStartRecordingRef.current = false;
             recordingStartedRef.current = false;
             const starting = recordingStartRef.current;
@@ -224,6 +226,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
     setError("");
     try {
       await endCall();
+      autoStartNextCallRef.current = false;
       setStatus("new");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "接続を終了できませんでした。");
