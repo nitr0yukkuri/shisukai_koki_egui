@@ -1,6 +1,7 @@
 import type { IconName, NavScreen, Screen } from "../app/types";
 import { Icon } from "./Icon";
 import { Image } from "./Image";
+import { WeeklyProgress } from "./WeeklyProgress";
 
 const navItems: { screen: NavScreen; label: string; icon: IconName }[] = [
   { screen: "home", label: "ホーム", icon: "home" },
@@ -22,6 +23,7 @@ export function Sidebar({ screen, onNavigate }: { screen: Screen; onNavigate: (s
           </button>;
         })}
       </nav>
+      <WeeklyProgress refreshKey={screen} />
     </aside>
   );
 }
