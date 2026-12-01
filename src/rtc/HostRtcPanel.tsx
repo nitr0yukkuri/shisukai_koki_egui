@@ -94,7 +94,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
   };
 
   const handlePartnerQuestion = (message: Extract<RoomMessage, { type: "partner-question" }>, peer: InterviewPeer) => {
-    const respond = (result: Extract<RoomMessage, { type: "partner-question-result" }>) => {
+    const respond = (result: Extract<RoomMessage, { type: "partner-question-result" }>["result"]) => {
       peer.send({ type: "partner-question-result", requestId: message.requestId, result });
     };
     if (questionSourceRef.current !== "partner") {

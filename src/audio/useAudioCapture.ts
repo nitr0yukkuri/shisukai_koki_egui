@@ -75,7 +75,7 @@ export function useAudioCapture() {
       try {
         if (recorder && recorder.state !== "inactive") {
           await new Promise<void>((resolve, reject) => {
-            recorder.addEventListener("stop", resolve, { once: true });
+            recorder.addEventListener("stop", () => resolve(), { once: true });
             try {
               if (recorder.state !== "inactive") recorder.stop();
               else resolve();
