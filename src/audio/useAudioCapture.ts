@@ -91,8 +91,7 @@ export function useAudioCapture() {
         setRecorderState("inactive");
       }
     })();
-    let shared: Promise<void>;
-    shared = stopping.finally(() => {
+    const shared = stopping.finally(() => {
       if (stopPromiseRef.current === shared) stopPromiseRef.current = null;
     });
     stopPromiseRef.current = shared;
