@@ -7,11 +7,12 @@ const connectionLabels: Record<PeerConnectionStatus, string> = {
   new: "未接続", connecting: "接続中", connected: "接続済み", disconnected: "切断されました", failed: "接続できませんでした", closed: "終了しました",
 };
 
-export function HostRtcPanel({ question, questionIndex, questionSource, questionReady, canStartCall, stream, acquireMedia, startRecording, stopRecording, releaseMedia, onAcknowledgement, onPartnerQuestion }: {
+export function HostRtcPanel({ question, questionIndex, questionSource, questionReady, shouldAutoStartRecording, canStartCall, stream, acquireMedia, startRecording, stopRecording, releaseMedia, onAcknowledgement, onPartnerQuestion }: {
   question: string;
   questionIndex: number;
   questionSource: QuestionSource;
   questionReady: boolean;
+  shouldAutoStartRecording: boolean;
   canStartCall: boolean;
   stream: MediaStream | null;
   acquireMedia: (video?: boolean) => Promise<MediaStream>;
@@ -37,8 +38,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
   const localStreamRef = useRef<MediaStream | null>(null);
   const recordingStartedRef = useRef(false);
   const recordingStartedQuestionRef = useRef("");
-  const autoStartRecordingRef = useRef(true);
-  const autoStartNextCallRef = useRef(true);
+  const shouldAutoStartRecordingRef = useRef(shouldAutoStartRecording);
   const startAttemptRef = useRef(0);
   const startInFlightRef = useRef(false);
   const statusRef = useRef(status);
@@ -62,8 +62,9 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
     partnerQuestionRef.current = onPartnerQuestion;
     questionSourceRef.current = questionSource;
     questionReadyRef.current = questionReady;
+    shouldAutoStartRecordingRef.current = shouldAutoStartRecording;
     statusRef.current = status;
-  }, [onPartnerQuestion, questionReady, questionSource, releaseMedia, startRecording, status, stopRecording]);
+  }, [onPartnerQuestion, questionReady, questionSource, releaseMedia, shouldAutoStartRecording, startRecording, status, stopRecording]);
   useEffect(() => {
     const nextQuestionKey = `${questionSource}:${questionIndex}`;
     if (recordingStartedQuestionRef.current !== nextQuestionKey) {
@@ -95,7 +96,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
       recordingStartedQuestionRef.current = questionKey;
       recordingStartedRef.current = false;
     }
-    if (!autoStartRecordingRef.current || statusRef.current !== "connected" || !questionReadyRef.current || recordingStartedRef.current || recordingStopRef.current) return;
+    if (!shouldAutoStartRecordingRef.current || statusRef.current !== "connected" || !questionReadyRef.current || recordingStartedRef.current || recordingStopRef.current) return;
     const local = localStreamRef.current;
     if (!local) return;
     recordingStartedRef.current = true;
@@ -146,8 +147,6 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
     const attempt = ++startAttemptRef.current;
     let local: MediaStream | null = null;
     let peer: InterviewPeer | null = null;
-    autoStartRecordingRef.current = autoStartNextCallRef.current;
-    autoStartNextCallRef.current = true;
     setIsStarting(true);
     setError("");
     try {
@@ -165,7 +164,6 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
           setStatus(nextStatus);
           if (nextStatus === "failed" || nextStatus === "closed") setRemoteStream(null);
           if (nextStatus === "failed") {
-            autoStartRecordingRef.current = false;
             recordingStartedRef.current = false;
             const starting = recordingStartRef.current;
             const stopping = Promise.resolve(starting).catch(() => undefined).then(() => stopRecordingRef.current());
@@ -257,7 +255,6 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
     setError("");
     try {
       await endCall();
-      autoStartNextCallRef.current = false;
       setStatus("new");
     } catch (reason) {
       setError(reason instanceof Error ? `${reason.message} 回答は「回答を保存し直す」から再試行できます。` : "回答を保存できませんでした。回答を保存し直してください。");
@@ -287,3 +284,4 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
     {error && <p className="rtc-error" role="alert">{error}</p>}
   </section>;
 }
+
