@@ -3,6 +3,7 @@ import { questions } from "../app/data";
 import type { Mode } from "../app/types";
 import { ANSWER_TEXT_MAX_LENGTH, type MetricsUpdateEvent, type PartnerQuestionStarted, type PracticePrompt, type QuestionSource, type SttFinalEvent, type SttPartialEvent, type SttErrorEvent } from "../shared/types";
 import { Image } from "../components/Image";
+import { MicLevelMeter } from "../components/MicLevelMeter";
 import { useAudioCapture } from "../audio/useAudioCapture";
 import { HostRtcPanel } from "../rtc/HostRtcPanel";
 import "../rtc/join.css";
@@ -429,6 +430,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       <div className="transcript-header"><div className="transcript-title"><Image name="transcript-document.svg" /><h2 id="transcript-title">あなたの回答（リアルタイム文字起こし）</h2></div>
         <div className="record-status"><span className={"status-dot " + (recording ? "is-recording" : "is-idle")} /><span>{recording ? "録音中" : "録音待機中"}</span><time>{String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}</time></div>
       </div>
+      <MicLevelMeter stream={media.stream} active={recording} />
       <div className="transcript-panel"><Image name="waveform.svg" className="waveform" /><textarea aria-label="あなたの回答" readOnly={savingAnswer || actionBusy || !hasActiveQuestion} maxLength={ANSWER_TEXT_MAX_LENGTH} placeholder={recording ? "話した内容を認識しています…" : "録音を開始すると文字起こしが表示されます。ここに直接入力することもできます。"} value={displayTranscript} onChange={(event) => { const value = event.currentTarget.value; transcriptRef.current = value; setTranscript(value); setPartial(""); setAnswer(value); if (hasActiveQuestion) { manualEditRef.current = true; setAnswerSaved(false); setAnswerNeedsSave(false); } }} /></div>
       <div className="transcript-live-meta" aria-live="polite">{metrics && <span>話速 {metrics.wpm ?? "—"} 字/分 · フィラー {metrics.fillerCount}回</span>}{acknowledgement && <span>相手の相づち: {acknowledgement}</span>}{speechError && <span className="rtc-error">{speechError}</span>}</div>
       <div className="practice-controls">
