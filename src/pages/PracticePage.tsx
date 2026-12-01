@@ -68,6 +68,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     setAnswerNeedsSave(false);
     setAnswerSaved(false);
     manualEditRef.current = false;
+    transcriptRef.current = "";
     setTranscript("");
     setPartial("");
     setMetrics(null);
@@ -116,12 +117,12 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         try {
           if (activeSessionId) {
             if (activeTurn?.sessionId === activeSessionId) {
-              const manualAnswer = activeQuestionSource === "partner" && manualEditRef.current
+              const manualAnswer = manualEditRef.current
                 ? transcriptRef.current
                 : undefined;
               const ended = await window.jobuhan.practice.endAnswer(activeTurn.sessionId, activeTurn.turnId, manualAnswer);
               if (!ended.ok) throw new Error(ended.error.message);
-            } else if (activeQuestionSource === "partner" && manualEditRef.current && turnIdRef.current !== null) {
+            } else if (manualEditRef.current && turnIdRef.current !== null) {
               const ended = await window.jobuhan.practice.endAnswer(activeSessionId, turnIdRef.current, transcriptRef.current);
               if (!ended.ok) throw new Error(ended.error.message);
             }
@@ -146,7 +147,11 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       }),
       window.jobuhan.speech.onFinal((event: SttFinalEvent) => {
         if (event.sessionId !== activeTurnRef.current?.sessionId || event.turnId !== activeTurnRef.current.turnId) return;
-        setTranscript((current) => current + event.text);
+        setTranscript((current) => {
+          const next = current + event.text;
+          transcriptRef.current = next;
+          return next;
+        });
         setPartial("");
       }),
       window.jobuhan.speech.onMetrics((event: MetricsUpdateEvent) => {
@@ -169,7 +174,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   const startAnswer = useCallback(async (providedStream?: MediaStream) => {
     if (startingAnswerRef.current) return;
     if (recording || activeTurnRef.current) return;
-    if (!isSolo && questionSource === "partner" && manualEditRef.current && !answerSaved) {
+    if (manualEditRef.current && !answerSaved) {
       throw new Error("入力した回答を保存してから録音を開始してください。");
     }
     if (!hasActiveQuestion || turnIdRef.current === null) {
@@ -200,6 +205,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         turnIdRef.current = begun.turnId;
         setAnswerSaved(false);
         setAnswerNeedsSave(false);
+        transcriptRef.current = "";
         setTranscript("");
         setAnswer("");
         setPartial("");
@@ -245,6 +251,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         setAnswerNeedsSave(false);
         setAnswerSaved(true);
         manualEditRef.current = false;
+        transcriptRef.current = result.data.answerText;
         setTranscript(result.data.answerText);
         setAnswer(result.data.answerText);
         setPartial("");
@@ -272,6 +279,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     setHasActiveQuestion(true);
     setAnswerSaved(false);
     setAnswerNeedsSave(false);
+    transcriptRef.current = "";
     setTranscript("");
     setPartial("");
     setMetrics(null);
@@ -313,11 +321,13 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         return;
       }
       if (recording || answerNeedsSave) {
-        await stopAnswer(partnerQuestionMode && manualEditRef.current ? transcript : undefined);
+        await stopAnswer(manualEditRef.current ? transcript : undefined);
         if (partnerQuestionMode) partnerAnswerSaved = true;
       } else if (partnerQuestionMode && !partnerAnswerSaved) {
         await saveTypedAnswer();
         partnerAnswerSaved = true;
+      } else if (manualEditRef.current && !answerSaved) {
+        await saveTypedAnswer();
       }
       if (partnerQuestionMode) {
         if (!partnerAnswerSaved) {
@@ -328,6 +338,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         turnIdRef.current = null;
         setHasActiveQuestion(false);
         setAnswerSaved(false);
+        transcriptRef.current = "";
         setTranscript("");
         setPartial("");
         setMetrics(null);
@@ -357,6 +368,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       turnIdRef.current = result.data.prompt.turnId;
       activeTurnRef.current = null;
       setTranscript("");
+      transcriptRef.current = "";
       setPartial("");
       setAnswer("");
       setQuestion(question + 1);
@@ -373,9 +385,9 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     try {
       const partnerQuestionMode = questionSource === "partner" && !isSolo;
       if (recording || answerNeedsSave) {
-        await stopAnswer(partnerQuestionMode && manualEditRef.current ? transcript : undefined);
+        await stopAnswer(manualEditRef.current ? transcript : undefined);
         if (!mountedRef.current) return;
-      } else if (partnerQuestionMode && hasActiveQuestion && !answerSaved && manualEditRef.current) {
+      } else if (hasActiveQuestion && !answerSaved && manualEditRef.current) {
         await saveTypedAnswer();
         if (!mountedRef.current) return;
       }
@@ -411,16 +423,16 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       <div className="question-card"><span>{loadingSession ? "練習を準備中" : `質問 ${currentQuestionIndex} / ${prompt?.totalQuestions ?? 5}`}</span><strong>{currentQuestion}</strong></div>
       <img className="interviewer-avatar" src="./figma/interviewer-avatar.svg" alt="面接官" />
     </div></section> : <section className="practice-canvas partner-practice-canvas" aria-label="面接相手との映像">
-      <HostRtcPanel question={currentQuestion} questionIndex={currentQuestionIndex} questionSource={activeQuestionSource} questionReady={hasActiveQuestion} canStartCall={!actionBusy && !recording && !startingAnswer && !savingAnswer && !answerNeedsSave && !(activeQuestionSource === "partner" && manualEditRef.current && !answerSaved)} stream={media.stream} acquireMedia={media.acquireMedia} startRecording={startAnswer} stopRecording={() => stopAnswer(activeQuestionSource === "partner" && manualEditRef.current ? transcriptRef.current : undefined)} releaseMedia={media.releaseMedia} onAcknowledgement={setAcknowledgement} onPartnerQuestion={acceptPartnerQuestion} />
+      <HostRtcPanel question={currentQuestion} questionIndex={currentQuestionIndex} questionSource={activeQuestionSource} questionReady={hasActiveQuestion} shouldAutoStartRecording={hasActiveQuestion && !answerSaved && !answerNeedsSave && !manualEditRef.current} canStartCall={!actionBusy && !recording && !startingAnswer && !savingAnswer && !answerNeedsSave && !(manualEditRef.current && !answerSaved)} stream={media.stream} acquireMedia={media.acquireMedia} startRecording={startAnswer} stopRecording={() => stopAnswer(manualEditRef.current ? transcriptRef.current : undefined)} releaseMedia={media.releaseMedia} onAcknowledgement={setAcknowledgement} onPartnerQuestion={acceptPartnerQuestion} />
     </section>}
     <section className="transcript-card" aria-labelledby="transcript-title">
       <div className="transcript-header"><div className="transcript-title"><Image name="transcript-document.svg" /><h2 id="transcript-title">あなたの回答（リアルタイム文字起こし）</h2></div>
         <div className="record-status"><span className={"status-dot " + (recording ? "is-recording" : "is-idle")} /><span>{recording ? "録音中" : "録音待機中"}</span><time>{String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}</time></div>
       </div>
-      <div className="transcript-panel"><Image name="waveform.svg" className="waveform" /><textarea aria-label="あなたの回答" readOnly={savingAnswer || actionBusy} maxLength={activeQuestionSource === "partner" ? ANSWER_TEXT_MAX_LENGTH : undefined} placeholder={recording ? "話した内容を認識しています…" : "録音を開始すると文字起こしが表示されます。ここに直接入力することもできます。"} value={displayTranscript} onChange={(event) => { const value = event.currentTarget.value; transcriptRef.current = value; setTranscript(value); setPartial(""); setAnswer(value); if (activeQuestionSource === "partner" && hasActiveQuestion) { manualEditRef.current = true; setAnswerSaved(false); setAnswerNeedsSave(false); } }} /></div>
+      <div className="transcript-panel"><Image name="waveform.svg" className="waveform" /><textarea aria-label="あなたの回答" readOnly={savingAnswer || actionBusy || !hasActiveQuestion} maxLength={ANSWER_TEXT_MAX_LENGTH} placeholder={recording ? "話した内容を認識しています…" : "録音を開始すると文字起こしが表示されます。ここに直接入力することもできます。"} value={displayTranscript} onChange={(event) => { const value = event.currentTarget.value; transcriptRef.current = value; setTranscript(value); setPartial(""); setAnswer(value); if (hasActiveQuestion) { manualEditRef.current = true; setAnswerSaved(false); setAnswerNeedsSave(false); } }} /></div>
       <div className="transcript-live-meta" aria-live="polite">{metrics && <span>話速 {metrics.wpm ?? "—"} 字/分 · フィラー {metrics.fillerCount}回</span>}{acknowledgement && <span>相手の相づち: {acknowledgement}</span>}{speechError && <span className="rtc-error">{speechError}</span>}</div>
       <div className="practice-controls">
-        {!recording ? <button className="control-button control-primary" type="button" disabled={loadingSession || actionBusy || startingAnswer || savingAnswer || sessionId === null || !hasActiveQuestion} onClick={() => void (answerNeedsSave ? stopAnswer(manualEditRef.current && activeQuestionSource === "partner" ? transcript : undefined) : startAnswer()).catch((error: unknown) => notify(error instanceof Error ? error.message : "録音を開始できませんでした。"))}><span className="record-icon"><i /></span>{savingAnswer ? "保存中…" : startingAnswer ? "準備中…" : answerNeedsSave ? "回答を保存し直す" : answerSaved ? "回答を録り直す" : "録音を開始"}</button> : <button className="control-button control-primary recording-stop" type="button" disabled={savingAnswer} onClick={() => void stopAnswer(manualEditRef.current && activeQuestionSource === "partner" ? transcript : undefined).catch((error: unknown) => notify(error instanceof Error ? error.message : "録音を停止できませんでした。"))}><span className="record-icon"><i /></span>{savingAnswer ? "保存中…" : "録音を停止"}</button>}
+        {!recording ? <button className="control-button control-primary" type="button" disabled={loadingSession || actionBusy || startingAnswer || savingAnswer || sessionId === null || !hasActiveQuestion} onClick={() => void (answerNeedsSave ? stopAnswer(manualEditRef.current ? transcript : undefined) : manualEditRef.current && !answerSaved ? saveTypedAnswer() : startAnswer()).catch((error: unknown) => notify(error instanceof Error ? error.message : "回答を保存または録音できませんでした。"))}><span className="record-icon"><i /></span>{savingAnswer ? "保存中…" : startingAnswer ? "準備中…" : answerNeedsSave ? "回答を保存し直す" : manualEditRef.current && !answerSaved ? "回答を保存" : answerSaved ? "回答を録り直す" : "録音を開始"}</button> : <button className="control-button control-primary recording-stop" type="button" disabled={savingAnswer} onClick={() => void stopAnswer(manualEditRef.current ? transcript : undefined).catch((error: unknown) => notify(error instanceof Error ? error.message : "録音を停止できませんでした。"))}><span className="record-icon"><i /></span>{savingAnswer ? "保存中…" : "録音を停止"}</button>}
         <button className="control-button" type="button" disabled={!recording} onClick={() => media.recorderState === "paused" ? media.resumeRecording() : media.pauseRecording()}><Image name="pause.svg" />{media.recorderState === "paused" ? "再開" : "一時停止"}</button>
         <button className="control-button control-next" type="button" disabled={loadingSession || actionBusy || startingAnswer || (activeQuestionSource === "partner" && !hasActiveQuestion)} onClick={() => void goNext()}><Image name="next.svg" />{activeQuestionSource === "partner" ? "次の質問を待つ" : "次の質問"}</button>
         <button className="control-button" type="button" disabled={loadingSession || actionBusy || startingAnswer || savingAnswer} onClick={() => void finishPractice()}><Image name="end.svg" />練習を終了</button>
@@ -433,3 +445,4 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     </div>
   </section>;
 }
+
