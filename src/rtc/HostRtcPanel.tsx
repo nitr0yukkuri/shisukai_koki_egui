@@ -120,7 +120,7 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
           return { ok: true as const, turnId: result.turnId, seq: result.seq };
         } catch (reason) {
           const detail = reason instanceof Error ? reason.message : "質問を登録できませんでした。";
-          return { ok: false as const, error: detail.slice(0, 500) || "質問を登録できませんでした." };
+          return { ok: false as const, error: detail.slice(0, 500) || "質問を登録できませんでした。" };
         }
       })();
       cached = { promise, settled: false };
