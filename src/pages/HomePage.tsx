@@ -1,7 +1,8 @@
 import type { NavScreen } from "../app/types";
 import { Image } from "../components/Image";
+import type { QuestionSource } from "../shared/types";
 
-export function HomePage({ go, notify }: { go: (screen: NavScreen) => void; notify: (message: string) => void }) {
+export function HomePage({ go, notify }: { go: (screen: NavScreen, questionSource?: QuestionSource) => void; notify: (message: string) => void }) {
   return <section className="home-view">
     <div className="home-heading">
       <h1>ESに基づいた面接練習</h1><span className="heading-underline" />
@@ -17,6 +18,7 @@ export function HomePage({ go, notify }: { go: (screen: NavScreen) => void; noti
         <div className="start-actions">
           <button className="button button-primary" type="button" onClick={() => go("solo")}><Image name="home-person.svg" />一人で始める</button>
           <button className="button button-outline" type="button" onClick={() => go("partner")}><Image name="home-people.svg" />誰かと始める</button>
+          <button className="button partner-question-start" type="button" onClick={() => go("partner", "partner")}>相手の質問で始める</button>
         </div>
       </article>
       <article className="home-card documents-card">

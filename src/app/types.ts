@@ -1,3 +1,5 @@
+import type { QuestionSource } from "../shared/types";
+
 export type Screen = "home" | "solo" | "partner" | "history" | "report" | "settings";
 export type NavScreen = Exclude<Screen, "report">;
 export type Mode = "solo" | "partner";
@@ -7,5 +9,9 @@ export type LogEntry = {
   id: number; date: string; mode: Mode; partner: string; initial: string;
   question: string; answer: string; score: number;
 };
-export type NavigationEntry = { screen: Screen; report?: { entry: LogEntry; tab: ReportTab } };
+export type NavigationEntry = {
+  screen: Screen;
+  questionSource?: QuestionSource;
+  report?: { entry: LogEntry; tab: ReportTab };
+};
 export type Profile = { name: string; bio: string };

@@ -13,6 +13,8 @@ const INVOKE = {
   practiceEndAnswer: "practice:endAnswer",
   practiceNext: "practice:next",
   practiceFinish: "practice:finish",
+  practicePartnerQuestion: "practice:partnerQuestion",
+  practicePartnerSpeech: "practice:partnerSpeech",
   historyList: "history:list",
   historyGet: "history:get",
   historyDelete: "history:delete",
@@ -44,6 +46,7 @@ contextBridge.exposeInMainWorld("jobuhan", {
     minimize: () => ipcRenderer.invoke("window:minimize"),
     toggleMaximize: () => ipcRenderer.invoke("window:toggle-maximize"),
     close: () => ipcRenderer.invoke("window:close"),
+    openJoin: () => ipcRenderer.invoke("window:open-join"),
   },
   es: {
     list: () => ipcRenderer.invoke(INVOKE.esList),
@@ -55,10 +58,16 @@ contextBridge.exposeInMainWorld("jobuhan", {
   practice: {
     start: (input) => ipcRenderer.invoke(INVOKE.practiceStart, input ?? {}),
     beginAnswer: (sessionId) => ipcRenderer.invoke(INVOKE.practiceBeginAnswer, { sessionId }),
-    endAnswer: (sessionId, turnId) =>
-      ipcRenderer.invoke(INVOKE.practiceEndAnswer, { sessionId, turnId }),
+    endAnswer: (sessionId, turnId, answerText) =>
+      ipcRenderer.invoke(INVOKE.practiceEndAnswer, answerText === undefined
+        ? { sessionId, turnId }
+        : { sessionId, turnId, answerText }),
     next: (sessionId) => ipcRenderer.invoke(INVOKE.practiceNext, { sessionId }),
     finish: (sessionId, keep) => ipcRenderer.invoke(INVOKE.practiceFinish, { sessionId, keep }),
+    // 1on1(EX-01・02)。相手の音声の取り込み方(U-09)が決まるまでは、画面が文字を渡す。
+    partnerQuestion: (sessionId, questionText) =>
+      ipcRenderer.invoke(INVOKE.practicePartnerQuestion, { sessionId, questionText }),
+    partnerSpeech: (input) => ipcRenderer.invoke(INVOKE.practicePartnerSpeech, input),
   },
   history: {
     list: () => ipcRenderer.invoke(INVOKE.historyList),
