@@ -27,6 +27,7 @@ export function ReportPage({ entry, tab, setTab }: { entry: LogEntry; tab: Repor
     <article className="report-card speech-card"><div className="speech-header"><h2>発話内容の振り返り</h2><div className="report-tabs" role="tablist" aria-label="振り返り表示">
       {reportTabs.map(([value, label], index) => <button id={"report-tab-" + value} aria-controls="report-tabpanel" tabIndex={tab === value ? 0 : -1} className={tab === value ? "active" : ""} key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} onKeyDown={(event) => { const key = event.key; if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return; event.preventDefault(); const nextIndex = key === "Home" ? 0 : key === "End" ? reportTabs.length - 1 : (index + (key === "ArrowRight" ? 1 : -1) + reportTabs.length) % reportTabs.length; const nextTab = reportTabs[nextIndex][0]; setTab(nextTab); document.getElementById("report-tab-" + nextTab)?.focus(); }}>{label}</button>)}
     </div></div><div className="transcript-rows" id="report-tabpanel" role="tabpanel" aria-labelledby={"report-tab-" + tab} tabIndex={0}>{rows.map((row) => <div className={"transcript-row" + (tab === "transcript" ? " transcript-full" : "")} key={row.time || "answer"}>{row.time && (tab === "transcript" ? <span>{row.time}</span> : <time>{row.time}</time>)}<p>{row.text}</p></div>)}</div></article>
-    <p className="report-disclaimer">サンプル表示です。今回の回答は保存・評価されていません。練習の合否、適性、人格を判定するものではありません。</p>
+    <p className="report-disclaimer">スコア・内訳・振り返りはサンプル表示です。回答の保存状態は練習ログの履歴で確認できます。練習の合否、適性、人格を判定するものではありません。</p>
   </section>;
 }
+
