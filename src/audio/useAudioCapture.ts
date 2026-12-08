@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { audioConstraints, DEFAULT_MICROPHONE, loadMicrophoneId } from "../app/microphone";
+
 type RecordingTarget = { sessionId: number; turnId: number };
+
+/** getUserMedia の失敗を、画面に出せる文にする。 */
+function describeMediaError(error: unknown): Error {
+  const name = error instanceof DOMException ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return new Error("カメラとマイクの使用が許可されていません。端末の設定を確認してください。", { cause: error });
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return new Error("利用できるマイクまたはカメラが見つかりません。", { cause: error });
+  }
+  return new Error("カメラとマイクを起動できませんでした。デバイスの接続を確認してください。", { cause: error });
+}
 
 function preferredAudioType(): string | undefined {
   if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return undefined;
@@ -22,17 +36,30 @@ export function useAudioCapture() {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("この端末ではカメラとマイクを利用できません。");
     }
+
+    // 設定で選んだマイクを使う(FR-27)。選んでいなければ端末の既定。
+    const chosen = await loadMicrophoneId();
+    const open = (deviceId: string) => navigator.mediaDevices.getUserMedia({
+      audio: audioConstraints(deviceId),
+      video,
+    });
+
     let next: MediaStream;
     try {
-      next = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video,
-      });
+      next = await open(chosen);
     } catch (error) {
       const name = error instanceof DOMException ? error.name : "";
-      if (name === "NotAllowedError" || name === "SecurityError") throw new Error("カメラとマイクの使用が許可されていません。端末の設定を確認してください。", { cause: error });
-      if (name === "NotFoundError" || name === "DevicesNotFoundError") throw new Error("利用できるマイクまたはカメラが見つかりません。", { cause: error });
-      throw new Error("カメラとマイクを起動できませんでした。デバイスの接続を確認してください。", { cause: error });
+      // 選んだマイクが抜かれていると exact が通らない。既定に戻して試し直す。
+      const deviceGone = name === "OverconstrainedError" || name === "NotFoundError" || name === "DevicesNotFoundError";
+      if (chosen !== DEFAULT_MICROPHONE && deviceGone) {
+        try {
+          next = await open(DEFAULT_MICROPHONE);
+        } catch (retry) {
+          throw describeMediaError(retry);
+        }
+      } else {
+        throw describeMediaError(error);
+      }
     }
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = next;
