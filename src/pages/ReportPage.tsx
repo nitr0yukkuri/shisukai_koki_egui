@@ -67,7 +67,7 @@ export function ReportPage({ sessionId }: { sessionId: number }) {
 
     <p role="note">音声認識は開発中です。録音の結果には、実際の発話ではないテスト用の固定文が含まれる場合があります。</p>
 
-    <article className="report-card metrics-card">
+    <article className="report-card metrics-card" style={{ height: "auto", marginTop: 16 }}>
       <h2>回答の記録</h2>
       <div className="metric-grid">
         <div className="metric-tile">
@@ -88,19 +88,46 @@ export function ReportPage({ sessionId }: { sessionId: number }) {
       </div>
     </article>
 
-    <article className="report-card speech-card">
+    <article className="report-card speech-card" style={{ height: "auto", marginTop: 16 }}>
       <div className="speech-header"><h2>質問と回答の記録</h2></div>
-      <div className="transcript-rows" tabIndex={0}>
+      {/*
+        既存の .transcript-row は「時刻＋本文」の作りで、話者と本文が縦に積まれてしまう。
+        会話ログは話者を左に置いて、質問と回答が交互に読めるようにする。
+        styles.css は他の人も触るので、ここでの見た目はこの中に持たせる。
+      */}
+      <div className="report-dialogue" tabIndex={0} style={{ display: "grid", gap: 6, marginTop: 14, maxHeight: 360, overflowY: "auto" }}>
         {transcript.length === 0
-          ? <div className="transcript-row"><p>この練習では、まだ何も話していません。</p></div>
-          : transcript.map((line) => <div className="transcript-row transcript-full" key={line.key}>
-            <span>{line.speaker === "interviewer" ? "質問" : "あなた"}</span>
-            <p>{line.text}</p>
-          </div>)}
+          ? <p style={{ margin: 0, padding: "18px 12px", color: "var(--muted)", fontSize: 12, textAlign: "center" }}>
+            この練習では、まだ何も話していません。
+          </p>
+          : transcript.map((line) => {
+            const asked = line.speaker === "interviewer";
+            return <div
+              key={line.key}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "58px minmax(0, 1fr)",
+                gap: 10,
+                alignItems: "start",
+                padding: "9px 12px",
+                border: "1px solid " + (asked ? "transparent" : "var(--border)"),
+                borderRadius: 9,
+                background: asked ? "var(--sage)" : "white",
+              }}
+            >
+              <span style={{ color: asked ? "var(--accent)" : "var(--muted)", fontSize: 10, fontWeight: 700, lineHeight: "1.7" }}>
+                {asked ? "質問" : "あなた"}
+              </span>
+              <p style={{ margin: 0, color: "#18392c", fontSize: 13, lineHeight: 1.7, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {line.text}
+              </p>
+            </div>;
+          })}
       </div>
     </article>
 
-    <p className="report-disclaimer">
+    {/* 元の指定は画面下に貼り付ける絶対配置。会話が伸びると重なるので、流れの中に置く。 */}
+    <p className="report-disclaimer" style={{ position: "static", margin: "14px 0 0", textAlign: "right" }}>
       点数づけや助言はまだありません。
       練習の合否、適性、人格を判定するものではありません。
     </p>
