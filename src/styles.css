@@ -112,9 +112,6 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .question-card { position: absolute; z-index: 1; top: 15px; left: 15px; display: grid; gap: 4px; max-width: min(520px, 72%); padding: 10px 14px; border: 1px solid rgb(255 255 255 / 70%); border-radius: 10px; background: rgb(255 255 255 / 88%); }
 .question-card span { color: var(--accent); font-size: 11px; font-weight: 700; }
 .question-card strong { color: #18392c; font-size: 16px; line-height: 1.45; }
-.avatar-silhouette { position: relative; width: 150px; height: 160px; opacity: .9; }
-.avatar-head { position: absolute; top: 9px; left: 50%; width: 62px; height: 62px; transform: translateX(-50%); border-radius: 24px; background: #758293; }
-.avatar-shoulders { position: absolute; top: 67px; left: 50%; width: 130px; height: 64px; transform: translateX(-50%); border-radius: 34px; background: #758293; }
 .transcript-card { height: auto; min-height: 286px; margin-top: 16px; padding: 15px 17px 12px; border: 1px solid var(--border); border-radius: 14px; background: white; }.transcript-header { display: flex; align-items: center; justify-content: space-between; height: 24px; margin-bottom: 10px; }
 .transcript-title, .record-status { display: flex; align-items: center; }
 .transcript-title { gap: 9px; min-width: 0; }
