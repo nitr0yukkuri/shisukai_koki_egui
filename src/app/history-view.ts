@@ -105,6 +105,8 @@ export function toTranscript(detail: SessionDetail): TranscriptLine[] {
     }
     if (!spoken.some((utterance) => utterance.speaker === "user") && turn.answerText.trim() !== "") {
       lines.push({ key: `a-${turn.id}`, speaker: "you", text: turn.answerText });
+    } else if (!spoken.some((utterance) => utterance.speaker === "user") && (turn.status === "answered" || turn.status === "skipped")) {
+      lines.push({ key: `a-${turn.id}`, speaker: "you", text: turn.status === "skipped" ? "（スキップ）" : "（無回答）" });
     }
   }
   return lines;

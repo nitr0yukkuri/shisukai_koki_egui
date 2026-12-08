@@ -38,3 +38,12 @@ test("話速は測定可能な回答だけを使い、手入力や短い回答�
   assert.equal(summary.wpm, 200);
   assert.equal(summariseSpeaking([turn({ answerText: "短い", charCount: 30, speakingMs: 2000 })]).wpm, null);
 });
+
+test("空の確定回答と音声認識失敗によるスキップを区別する", () => {
+  const detail = { turns: [
+    turn({ id: 1, status: "answered" }),
+    turn({ id: 2, status: "skipped", sttStatus: "failed" }),
+    turn({ id: 3, status: "asked" }),
+  ] };
+  assert.deepEqual(toTranscript(detail).filter((line) => line.speaker === "you").map((line) => line.text), ["（無回答）", "（スキップ）"]);
+});
