@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { moveRoute, pushRoute, updateReportTab } from "../src/app/navigation.ts";
+import { moveRoute, pushRoute } from "../src/app/navigation.ts";
 
 const initial = () => ({ entries: [{ screen: "home" }], position: 0 });
-const entry = {
-  id: 1, date: "date", mode: "solo", partner: "一人練習", initial: "AI",
-  question: "question", answer: "answer", score: 78,
-};
 
 test("back and forward respect history bounds and a new route replaces the forward branch", () => {
   const home = initial();
@@ -19,12 +15,19 @@ test("back and forward respect history bounds and a new route replaces the forwa
   assert.equal(settings.position, 2);
 });
 
-test("report history retains its entry and tab without mutating earlier state", () => {
-  const original = pushRoute(initial(), "report", entry);
-  const report = updateReportTab(original, "transcript");
-  const restored = moveRoute(pushRoute(report, "settings"), -1);
-  assert.deepEqual(restored.entries[restored.position], { screen: "report", report: { entry, tab: "transcript" } });
-  assert.equal(original.entries[1].report.tab, "points");
+test("振り返りは見ていた練習を覚えている", () => {
+  const original = pushRoute(initial(), "report", 42);
+  // 別の画面へ行って戻っても、同じ練習を指したまま。
+  const restored = moveRoute(pushRoute(original, "settings"), -1);
+  assert.deepEqual(restored.entries[restored.position], { screen: "report", report: { sessionId: 42 } });
+  assert.equal(original.entries[1].report.sessionId, 42);
+});
+
+test("別の練習を開くと、振り返りが積み重なる", () => {
+  const first = pushRoute(initial(), "report", 1);
+  const second = pushRoute(first, "report", 2);
+  assert.deepEqual(second.entries.map((route) => route.report?.sessionId), [undefined, 1, 2]);
+  assert.equal(second.position, 2);
 });
 
 test("partner navigation preserves the question source and its existing default", () => {
@@ -34,9 +37,9 @@ test("partner navigation preserves the question source and its existing default"
   assert.equal(pushRoute(initial(), "partner").entries[1].questionSource, "app");
 });
 
-test("duplicate and incomplete report routes leave navigation unchanged", () => {
+test("同じ画面の重複と、練習を指していない振り返りは無視する", () => {
   const home = initial();
   assert.strictEqual(pushRoute(home, "home"), home);
+  // どの練習かが分からない振り返りには進まない。
   assert.strictEqual(pushRoute(home, "report"), home);
-  assert.strictEqual(updateReportTab(home, "hints"), home);
 });
