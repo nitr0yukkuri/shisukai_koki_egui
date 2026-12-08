@@ -11,6 +11,8 @@ import type {
   EsSet,
   EsSetInput,
   EsSetSummary,
+  EsDocumentImportInput,
+  EsDocumentImportResult,
   MetricsUpdateEvent,
   PartnerQuestionStarted,
   PartnerSpeechRecorded,
@@ -42,6 +44,7 @@ export type JobuhanBridge = {
     list: () => Promise<IpcResult<EsSetSummary[]>>;
     get: (esSetId: number) => Promise<IpcResult<EsSet>>;
     save: (esSet: EsSetInput) => Promise<IpcResult<EsSet>>;
+    importDocument: (input: EsDocumentImportInput) => Promise<IpcResult<EsDocumentImportResult>>;
     duplicate: (esSetId: number) => Promise<IpcResult<EsSetSummary>>;
     delete: (esSetId: number) => Promise<IpcResult<null>>;
   };

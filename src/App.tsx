@@ -7,6 +7,7 @@ import { readStoredAccent, readStoredNotifications, readStoredProfile } from "./
 import type { NavScreen, Screen } from "./app/types";
 import { HintDialog } from "./dialogs/HintDialog";
 import { ProfileDialog } from "./dialogs/ProfileDialog";
+import { EsRegistrationDialog } from "./dialogs/EsRegistrationDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { HistoryPage } from "./pages/HistoryPage";
@@ -38,6 +39,7 @@ function App() {
   const [notifications, setNotifications] = useState(readStoredNotifications);
   const [profile, setProfile] = useState(readStoredProfile);
   const [showProfile, setShowProfile] = useState(false);
+  const [showEsRegistration, setShowEsRegistration] = useState(false);
   const [gazeStatus, setGazeStatus] = useState<GazeStatus>("idle");
 
   // 練習の履歴。処理側から取り直す。画面を開いたときと、練習を終えたときに読む。
@@ -112,7 +114,7 @@ function App() {
   return <div className="app-frame" style={{ "--accent": accent } as CSSProperties & { "--accent": string }}>
     <Sidebar screen={screen} onNavigate={navigate} /><div className="app-main"><TopBar title={titles[screen]} canGoBack={navigation.position > 0} canGoForward={navigation.position < navigation.entries.length - 1} goBack={() => moveNavigation(-1)} goForward={() => moveNavigation(1)} showGazeIndicator={screen === "solo"} gazeStatus={gazeStatus} />
       <main className={"app-content screen-" + screen}>
-        {screen === "home" && <HomePage go={navigate} notify={notify} />}
+        {screen === "home" && <HomePage go={navigate} onRegisterDocuments={() => setShowEsRegistration(true)} />}
         {(screen === "solo" || screen === "partner") && <PracticePage key={navigation.position} mode={screen} questionSource={currentRoute.questionSource ?? "app"} question={question} setQuestion={setQuestion} setAnswer={() => { /* 回答は処理側が保存するので、画面側では持たない。 */ }} finish={finish} hint={() => setShowHint(true)} notify={notify} onGazeStatusChange={setGazeStatus} />}
         {screen === "history" && <HistoryPage sessions={sessions} loading={historyLoading} error={historyError} newest={newest} setNewest={setNewest} open={(sessionId) => goTo("report", sessionId)} reload={() => void loadHistory()} />}
         {screen === "report" && currentRoute.report && <ReportPage sessionId={currentRoute.report.sessionId} />}
@@ -122,6 +124,7 @@ function App() {
     {notice && <div className="status-toast" role="status"><span>{notice}</span><button type="button" aria-label="閉じる" onClick={() => setNotice("")}>×</button></div>}
     {showHint && <HintDialog close={() => setShowHint(false)} interviewNote={interviewNote.value} onInterviewNoteChange={updateInterviewNote} storageError={interviewNote.storageError} />}
     {showProfile && <ProfileDialog profile={profile} save={(nextProfile) => { setProfile(nextProfile); setShowProfile(false); }} close={() => setShowProfile(false)} />}
+    {showEsRegistration && <EsRegistrationDialog close={() => setShowEsRegistration(false)} notify={notify} />}
   </div>;
 }
 

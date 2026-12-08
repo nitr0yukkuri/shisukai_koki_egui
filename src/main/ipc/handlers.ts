@@ -11,6 +11,7 @@ import type { IpcResult } from "../../shared/errors.ts";
 import {
   audioChunkSchema,
   consentSetSchema,
+  esDocumentImportSchema,
   esSetIdSchema,
   esSetInputSchema,
   partnerQuestionSchema,
@@ -49,6 +50,8 @@ export function createInvokeHandlers(backend: Backend): Record<InvokeChannel, In
       toResult(() => backend.es.get(parse(esSetIdSchema, payload).esSetId)),
     [INVOKE_CHANNELS.esSave]: (payload) =>
       toResult(() => backend.es.save(parse(esSetInputSchema, payload))),
+    [INVOKE_CHANNELS.esImportDocument]: (payload) =>
+      toResult(() => backend.es.importDocument(parse(esDocumentImportSchema, payload))),
     [INVOKE_CHANNELS.esDuplicate]: (payload) =>
       toResult(() => backend.es.duplicate(parse(esSetIdSchema, payload).esSetId)),
     [INVOKE_CHANNELS.esDelete]: (payload) =>

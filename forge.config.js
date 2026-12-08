@@ -5,6 +5,11 @@ const envFile = new RegExp("(?:^|[/\\\\])\\.env(?:\\.[^/\\\\]+)?$", "i");
 export default {
   packagerConfig: {
     asar: true,
+    asarUnpack: [
+      "node_modules/tesseract.js/**",
+      "node_modules/tesseract.js-core/**",
+      "node_modules/@tesseract.js-data/jpn/**",
+    ],
     arch: "x64",
     ignore: [
       envFile,

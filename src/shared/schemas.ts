@@ -7,6 +7,7 @@ import { z } from "zod";
 import { SETTINGS_KEYS, FONT_SIZES } from "./settings-keys.ts";
 import {
   ES_BODY_HARD_LIMIT,
+  ES_DOCUMENT_MAX_BYTES,
   ES_KINDS,
   ES_NAME_MAX_LENGTH,
   ANSWER_TEXT_MAX_LENGTH,
@@ -36,6 +37,20 @@ export const esSetInputSchema = z.object({
   name: z.string().trim().min(1).max(ES_NAME_MAX_LENGTH),
   items: z.array(esItemSchema).max(ES_KINDS.length),
 });
+
+const esDocumentBytesSchema = z.custom<Uint8Array | ArrayBuffer>(
+  (value) => value instanceof Uint8Array || value instanceof ArrayBuffer,
+  { message: "ファイルデータの形式が正しくありません。" },
+);
+
+export const esDocumentImportSchema = z.object({
+  fileName: z.string().trim().min(1).max(255)
+    .refine((fileName) => !/[\\/]/.test(fileName), "ファイル名が正しくありません。"),
+  data: esDocumentBytesSchema.refine(
+    (data) => data.byteLength > 0 && data.byteLength <= ES_DOCUMENT_MAX_BYTES,
+    `ファイルは1バイト以上、${Math.floor(ES_DOCUMENT_MAX_BYTES / 1024 / 1024)}MB以下にしてください。`,
+  ),
+}).strict();
 
 export const practiceStartSchema = z.object({
   mode: z.enum(PRACTICE_MODES).default("solo"),
