@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import {
   formatDateTime,
   modeLabel,
-  SPEED_LABELS,
   summariseSpeaking,
   toTranscript,
 } from "../app/history-view";
@@ -66,37 +65,31 @@ export function ReportPage({ sessionId }: { sessionId: number }) {
       </div>
     </header>
 
-    {/*
-      styles.css の .metrics-card は高さ198px固定で、2列組みの中に置く前提。
-      ここでは1枚で縦に並べるので、高さと余白だけ上書きする。
-    */}
+    <p role="note">音声認識は開発中です。録音の結果には、実際の発話ではないテスト用の固定文が含まれる場合があります。</p>
+
     <article className="report-card metrics-card" style={{ height: "auto", marginTop: 16 }}>
-      <h2>話し方の指標</h2>
+      <h2>回答の記録</h2>
       <div className="metric-grid">
         <div className="metric-tile">
-          <strong>話した量</strong>
+          <strong>回答した質問</strong>
           <span className="metric-tag">{speaking.answered} 問</span>
-          <p>{speaking.charCount}文字 ・ 約{speaking.speakingSeconds}秒 話しました。</p>
+          <p>回答欄に記録された内容の件数です。</p>
         </div>
         <div className="metric-tile">
           <strong>話す速さ</strong>
-          <span className={"metric-tag" + (speaking.speed === "normal" ? "" : " amber-tag")}>
-            {SPEED_LABELS[speaking.speed]}
-          </span>
-          <p>{speaking.wpm === null ? "録音がないため測れませんでした。" : `${speaking.wpm}文字/分。`}</p>
+          <span className="metric-tag">表示していません</span>
+          <p>音声認識の精度を確認できるまで表示しません。</p>
         </div>
         <div className="metric-tile">
           <strong>言い淀み</strong>
-          <span className={"metric-tag" + (speaking.fillerCount > 0 ? " amber-tag" : "")}>
-            {speaking.fillerCount} 回
-          </span>
-          <p>{speaking.fillerCount === 0 ? "気になる言い淀みはありませんでした。" : "「えー」「あのー」などが入りました。"}</p>
+          <span className="metric-tag">表示していません</span>
+          <p>音声認識の精度を確認できるまで表示しません。</p>
         </div>
       </div>
     </article>
 
     <article className="report-card speech-card" style={{ height: "auto", marginTop: 16 }}>
-      <div className="speech-header"><h2>話した内容</h2></div>
+      <div className="speech-header"><h2>質問と回答の記録</h2></div>
       {/*
         既存の .transcript-row は「時刻＋本文」の作りで、話者と本文が縦に積まれてしまう。
         会話ログは話者を左に置いて、質問と回答が交互に読めるようにする。
@@ -135,7 +128,7 @@ export function ReportPage({ sessionId }: { sessionId: number }) {
 
     {/* 元の指定は画面下に貼り付ける絶対配置。会話が伸びると重なるので、流れの中に置く。 */}
     <p className="report-disclaimer" style={{ position: "static", margin: "14px 0 0", textAlign: "right" }}>
-      ここに出しているのは、録音から数えた話し方の記録です。点数づけや助言はまだありません。
+      点数づけや助言はまだありません。
       練習の合否、適性、人格を判定するものではありません。
     </p>
   </section>;

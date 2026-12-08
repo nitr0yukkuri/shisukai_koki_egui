@@ -61,9 +61,11 @@ export type SpeakingSummary = {
 export function summariseSpeaking(turns: readonly TurnRecord[]): SpeakingSummary {
   const answered = turns.filter((turn) => turn.answerText.trim() !== "");
   const charCount = answered.reduce((sum, turn) => sum + (turn.charCount ?? turn.answerText.length), 0);
-  const speakingMs = answered.reduce((sum, turn) => sum + (turn.speakingMs ?? 0), 0);
+  const measurable = answered.filter((turn) => turn.wpm !== null && turn.speakingMs !== null && turn.speakingMs >= 3000 && turn.charCount !== null);
+  const speakingMs = measurable.reduce((sum, turn) => sum + (turn.speakingMs ?? 0), 0);
+  const spokenChars = measurable.reduce((sum, turn) => sum + (turn.charCount ?? 0), 0);
   const fillerCount = answered.reduce((sum, turn) => sum + turn.fillerCount, 0);
-  const wpm = speakingMs > 0 ? Math.round((charCount / speakingMs) * 60000) : null;
+  const wpm = speakingMs > 0 ? Math.round((spokenChars / speakingMs) * 60000) : null;
   const speed: SpeedLabel = wpm === null ? "unmeasurable"
     : wpm < 240 ? "slow"
       : wpm > 360 ? "fast" : "normal";
@@ -88,20 +90,20 @@ export type TranscriptLine = {
 export function toTranscript(detail: SessionDetail): TranscriptLine[] {
   const lines: TranscriptLine[] = [];
   for (const turn of detail.turns) {
-    if (turn.questionText.trim() !== "") {
+    const spoken = turn.utterances.filter((utterance) => utterance.text.trim() !== "");
+    const first = spoken[0];
+    const questionIsUtterance = first?.speaker === "partner" && first.text.trim() === turn.questionText.trim();
+    if (turn.questionText.trim() !== "" && !questionIsUtterance) {
       lines.push({ key: `q-${turn.id}`, speaker: "interviewer", text: turn.questionText });
     }
-    // 発話が残っていればそれを、無ければまとめた回答文を出す。
-    const spoken = turn.utterances.filter((utterance) => utterance.text.trim() !== "");
-    if (spoken.length > 0) {
-      for (const utterance of spoken) {
-        lines.push({
-          key: `u-${utterance.id}`,
-          speaker: utterance.speaker === "partner" ? "interviewer" : "you",
-          text: utterance.text,
-        });
-      }
-    } else if (turn.answerText.trim() !== "") {
+    for (const utterance of spoken) {
+      lines.push({
+        key: `u-${utterance.id}`,
+        speaker: utterance.speaker === "partner" ? "interviewer" : "you",
+        text: utterance.text,
+      });
+    }
+    if (!spoken.some((utterance) => utterance.speaker === "user") && turn.answerText.trim() !== "") {
       lines.push({ key: `a-${turn.id}`, speaker: "you", text: turn.answerText });
     }
   }
