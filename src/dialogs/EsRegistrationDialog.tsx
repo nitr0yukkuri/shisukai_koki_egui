@@ -341,7 +341,11 @@ export function EsRegistrationDialog({ close, notify }: {
           multiple
           accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
           disabled={busy || loadingSelected}
-          onChange={(event) => { void importFiles(event.currentTarget.files ?? []); }}
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = "";
+            void importFiles(files);
+          }}
           aria-label="履歴書・ESファイルを選択"
         />
         <small>対応形式：PDF（文字を選択できる形式） / DOCX / TXT / MD / PNG / JPG</small>
