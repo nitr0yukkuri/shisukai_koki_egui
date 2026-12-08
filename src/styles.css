@@ -50,6 +50,13 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .topbar-history-controls button:disabled { color: #aebbb3; cursor: default; }
 .topbar-context { display: flex; align-items: center; gap: 12px; min-width: 0; color: #18392c; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .topbar-leaf { flex: 0 0 20px; width: 20px; height: 20px; object-fit: contain; }
+.gaze-indicator { display: grid; flex: 0 0 26px; width: 26px; height: 26px; place-items: center; margin-left: 4px; border: 1px solid transparent; border-radius: 50%; color: #8b9d91; cursor: default; -webkit-app-region: no-drag; }
+.gaze-indicator svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.gaze-indicator.is-attentive { border-color: #cde6d6; background: #edf7f0; color: #1e8056; }
+.gaze-indicator.is-away { border-color: #f2c78b; background: #fff7e8; color: #c27b1a; animation: gaze-away-pulse 1.35s ease-in-out infinite; }
+.gaze-indicator.is-unavailable { border-color: #e1e6e2; background: #f4f6f4; color: #a3afa7; }
+@keyframes gaze-away-pulse { 50% { box-shadow: 0 0 0 5px rgb(194 123 26 / 16%); } }
+@media (prefers-reduced-motion: reduce) { .gaze-indicator.is-away { animation: none; box-shadow: 0 0 0 4px rgb(194 123 26 / 13%); } }
 .window-controls { display: flex; align-items: stretch; height: 100%; -webkit-app-region: no-drag; }
 .window-controls button { display: grid; width: 46px; height: 100%; place-items: center; border: 0; background: transparent; }
 .window-controls button:hover { background: #f0f4f1; }
@@ -108,7 +115,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .avatar-silhouette { position: relative; width: 150px; height: 160px; opacity: .9; }
 .avatar-head { position: absolute; top: 9px; left: 50%; width: 62px; height: 62px; transform: translateX(-50%); border-radius: 24px; background: #758293; }
 .avatar-shoulders { position: absolute; top: 67px; left: 50%; width: 130px; height: 64px; transform: translateX(-50%); border-radius: 34px; background: #758293; }
-.transcript-card { height: 286px; margin-top: 16px; padding: 15px 17px 12px; border: 1px solid var(--border); border-radius: 14px; background: white; }
+.transcript-card { height: auto; min-height: 286px; margin-top: 16px; padding: 15px 17px 12px; border: 1px solid var(--border); border-radius: 14px; background: white; }
 .transcript-header { display: flex; align-items: center; justify-content: space-between; height: 24px; margin-bottom: 10px; }
 .transcript-title, .record-status { display: flex; align-items: center; }
 .transcript-title { gap: 9px; min-width: 0; }
@@ -345,7 +352,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
   .practice-view { padding: 14px 24px 8px; }
   .practice-heading { height: 72px; }
   .practice-canvas { height: 276px; margin-top: 10px; }
-  .transcript-card { height: 244px; margin-top: 12px; }
+  .transcript-card { height: auto; min-height: 244px; margin-top: 12px; }
   .transcript-panel { height: 110px; }
   .practice-controls { height: 42px; margin-top: 12px; }
   .control-button { height: 42px; }
@@ -375,7 +382,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 }
 @media (max-height: 780px) {
   .practice-canvas { height: 240px; }
-  .transcript-card { height: 220px; }
+  .transcript-card { height: auto; min-height: 220px; }
   .transcript-panel { height: 90px; }
   .action-card { height: 54px; }
   .overall-card, .breakdown-card { height: 152px; }
