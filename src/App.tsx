@@ -15,6 +15,7 @@ import { PracticePage } from "./pages/PracticePage";
 import { ReportPage } from "./pages/ReportPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import type { QuestionSource } from "./shared/types";
+import type { GazeStatus } from "./gaze/useGazeAttention";
 
 function App() {
   const [navigation, setNavigation] = useState<Navigation>({ entries: [{ screen: "home" }], position: 0 });
@@ -33,6 +34,7 @@ function App() {
   const [notifications, setNotifications] = useState(readStoredNotifications);
   const [profile, setProfile] = useState(readStoredProfile);
   const [showProfile, setShowProfile] = useState(false);
+  const [gazeStatus, setGazeStatus] = useState<GazeStatus>("idle");
   const notify = useCallback((message: string) => setNotice(message), []);
   const toggleNotification = (index: number) => setNotifications((current) => current.map((value, item) => item === index ? !value : value));
   const updateInterviewNote = (value: string) => {
@@ -85,10 +87,10 @@ function App() {
   };
   const openReport = (entry: LogEntry) => goTo("report", entry);
   return <div className="app-frame" style={{ "--accent": accent } as CSSProperties & { "--accent": string }}>
-    <Sidebar screen={screen} onNavigate={navigate} /><div className="app-main"><TopBar title={titles[screen]} canGoBack={navigation.position > 0} canGoForward={navigation.position < navigation.entries.length - 1} goBack={() => moveNavigation(-1)} goForward={() => moveNavigation(1)} />
+    <Sidebar screen={screen} onNavigate={navigate} /><div className="app-main"><TopBar title={titles[screen]} canGoBack={navigation.position > 0} canGoForward={navigation.position < navigation.entries.length - 1} goBack={() => moveNavigation(-1)} goForward={() => moveNavigation(1)} showGazeIndicator={screen === "solo"} gazeStatus={gazeStatus} />
       <main className={"app-content screen-" + screen}>
         {screen === "home" && <HomePage go={navigate} notify={notify} />}
-        {(screen === "solo" || screen === "partner") && <PracticePage key={navigation.position} mode={screen} questionSource={currentRoute.questionSource ?? "app"} question={question} setQuestion={setQuestion} setAnswer={(value) => setAnswers((current) => ({ ...current, [screen]: { ...current[screen], [question]: value } }))} finish={finish} hint={() => setShowHint(true)} notify={notify} />}
+        {(screen === "solo" || screen === "partner") && <PracticePage key={navigation.position} mode={screen} questionSource={currentRoute.questionSource ?? "app"} question={question} setQuestion={setQuestion} setAnswer={(value) => setAnswers((current) => ({ ...current, [screen]: { ...current[screen], [question]: value } }))} finish={finish} hint={() => setShowHint(true)} notify={notify} onGazeStatusChange={setGazeStatus} />}
         {screen === "history" && <HistoryPage logs={logs} newest={newest} setNewest={setNewest} open={openReport} />}
         {screen === "report" && <ReportPage entry={currentRoute.report?.entry ?? logs[0]} tab={currentRoute.report?.tab ?? "points"} setTab={setReportTab} />}
         {screen === "settings" && <SettingsPage accent={accent} setAccent={setAccent} notifications={notifications} toggleNotification={toggleNotification} profile={profile} editProfile={() => setShowProfile(true)} notify={notify} />}

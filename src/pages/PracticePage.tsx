@@ -7,15 +7,16 @@ import { MicLevelMeter } from "../components/MicLevelMeter";
 import { useAudioCapture } from "../audio/useAudioCapture";
 import { HostRtcPanel } from "../rtc/HostRtcPanel";
 import "../rtc/join.css";
+import { useGazeAttention, type GazeStatus } from "../gaze/useGazeAttention";
 
 let practiceSessionLifecycle: Promise<void> = Promise.resolve();
 
-export function PracticePage({ mode, questionSource, question, setQuestion, setAnswer, finish, hint, notify }: {
+export function PracticePage({ mode, questionSource, question, setQuestion, setAnswer, finish, hint, notify, onGazeStatusChange }: {
   mode: Mode; question: number; setQuestion: (index: number) => void;
   questionSource: QuestionSource;
   setAnswer: (value: string) => void;
   finish: (answer?: { question: string; answer: string } | null) => void;
-  hint: () => void; notify: (message: string) => void;
+  hint: () => void; notify: (message: string) => void; onGazeStatusChange: (status: GazeStatus) => void;
 }) {
   const isSolo = mode === "solo";
   const media = useAudioCapture();
@@ -30,6 +31,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   const activeTurnRef = useRef<{ sessionId: number; turnId: number } | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [recording, setRecording] = useState(false);
+  useGazeAttention(isSolo ? media.stream : null, isSolo && recording, onGazeStatusChange);
   const [savingAnswer, setSavingAnswer] = useState(false);
   const [answerNeedsSave, setAnswerNeedsSave] = useState(false);
   const [answerSaved, setAnswerSaved] = useState(false);
@@ -195,8 +197,17 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     let begun: { turnId: number } | null = null;
     const starting = (async () => {
       try {
-        if (!source) {
-          source = await media.acquireMedia(!isSolo);
+        if (!source || (isSolo && !source.getVideoTracks().some((track) => track.readyState === "live"))) {
+          if (isSolo) {
+            try {
+              source = await media.acquireMedia(true);
+            } catch {
+              // Keep audio-only practice available when no camera is connected or permission is declined.
+              source = await media.acquireMedia(false);
+            }
+          } else {
+            source = await media.acquireMedia(true);
+          }
           acquiredHere = true;
         }
         const result = await window.jobuhan.practice.beginAnswer(currentSessionId);
@@ -260,13 +271,14 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         if (activeTurnRef.current) setAnswerNeedsSave(true);
         throw error;
       } finally {
+        if (isSolo) media.releaseMedia();
         setSavingAnswer(false);
       }
     })();
     stopAnswerPromiseRef.current = stopping;
     try { await stopping; }
     finally { stopAnswerPromiseRef.current = null; }
-  }, [media.stopRecording, recording, setAnswer]);
+  }, [isSolo, media.releaseMedia, media.stopRecording, recording, setAnswer]);
 
   const acceptPartnerQuestion = useCallback(async (questionText: string) => {
     if (isSolo || questionSource !== "partner") throw new Error("この練習では相手からの質問を受け付けていません。");
