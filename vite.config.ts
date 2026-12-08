@@ -12,15 +12,15 @@ const developmentCsp: Plugin = {
         return html;
       }
 
-      const scriptPolicy = "script-src 'self';";
+      const scriptPolicy = html.match(/script-src 'self'(?: 'wasm-unsafe-eval')?;/u)?.[0];
       const connectionPolicy = html.match(/connect-src 'self'(?: stun:)?;/u)?.[0];
-      if (!html.includes(scriptPolicy) || !connectionPolicy) {
+      if (!scriptPolicy || !connectionPolicy) {
         throw new Error("開発用Content Security Policyが見つかりません。");
       }
 
       return html.replace(
         scriptPolicy,
-        "script-src 'self' http://127.0.0.1:5173 'unsafe-inline';",
+        `${scriptPolicy.slice(0, -1)} http://127.0.0.1:5173 'unsafe-inline';`,
       ).replace(
         connectionPolicy,
         "connect-src 'self' stun: http://127.0.0.1:5173 ws://127.0.0.1:5173;",
