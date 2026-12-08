@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { questions } from "../app/data";
+import { setPracticeCleanup, waitForPracticeCleanup } from "../app/practice-lifecycle";
 import type { Mode } from "../app/types";
 import { ANSWER_TEXT_MAX_LENGTH, type MetricsUpdateEvent, type PartnerQuestionStarted, type PracticePrompt, type QuestionSource, type SttFinalEvent, type SttPartialEvent, type SttErrorEvent } from "../shared/types";
 import { Image } from "../components/Image";
@@ -9,13 +10,11 @@ import { HostRtcPanel } from "../rtc/HostRtcPanel";
 import "../rtc/join.css";
 import { useGazeAttention, type GazeStatus } from "../gaze/useGazeAttention";
 
-let practiceSessionLifecycle: Promise<void> = Promise.resolve();
-
 export function PracticePage({ mode, questionSource, question, setQuestion, setAnswer, finish, hint, notify, onGazeStatusChange }: {
   mode: Mode; question: number; setQuestion: (index: number) => void;
   questionSource: QuestionSource;
   setAnswer: (value: string) => void;
-  finish: (answer?: { question: string; answer: string } | null) => void;
+  finish: (sessionId: number) => void;
   hint: () => void; notify: (message: string) => void; onGazeStatusChange: (status: GazeStatus) => void;
 }) {
   const isSolo = mode === "solo";
@@ -60,7 +59,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   useEffect(() => {
     let cancelled = false;
     let pendingStart: Promise<void> | null = null;
-    const previousLifecycle = practiceSessionLifecycle;
+    const previousLifecycle = waitForPracticeCleanup();
     const activeQuestionSource: QuestionSource = isSolo ? "app" : questionSource;
     setLoadingSession(true);
     setSessionId(null);
@@ -137,9 +136,9 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
           media.releaseMedia();
         }
       });
-      practiceSessionLifecycle = cleanup.catch((error: unknown) => {
+      setPracticeCleanup(cleanup.catch((error: unknown) => {
         notifyRef.current(error instanceof Error ? error.message : "練習を終了できませんでした。");
-      });
+      }));
     };
   }, [isSolo, questionSource, media.releaseMedia, media.stopRecording]);
 
@@ -313,15 +312,6 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     await stopAnswer(text);
   }, [stopAnswer, transcript]);
 
-  const getLatestReportAnswer = useCallback(async (activeSessionId: number, partnerQuestionMode = false) => {
-    const detail = await window.jobuhan.history.get(activeSessionId);
-    if (!detail.ok) return partnerQuestionMode ? null : undefined;
-    const lastAnswered = [...detail.data.turns].reverse().find((turn) => turn.status === "answered" || turn.status === "skipped");
-    return lastAnswered
-      ? { question: lastAnswered.questionText, answer: lastAnswered.answerText }
-      : partnerQuestionMode ? null : undefined;
-  }, []);
-
   const goNext = async () => {
     if (actionBusy) return;
     if (startingAnswerRef.current) { notify("マイクの準備が終わってから操作してください。"); return; }
@@ -367,11 +357,9 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       if (result.data.done) {
         sessionIdRef.current = null;
         if (mountedRef.current) setSessionId(null);
-        const reportAnswer = await getLatestReportAnswer(currentSessionId);
-        if (!mountedRef.current) return;
         await media.stopRecording();
         if (!mountedRef.current) return;
-        finish(reportAnswer);
+        finish(currentSessionId);
         return;
       }
       setPrompt(result.data.prompt);
@@ -396,7 +384,6 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     if (startingAnswerRef.current) { notify("マイクの準備が終わってから操作してください。"); return; }
     setActionBusy(true);
     try {
-      const partnerQuestionMode = questionSource === "partner" && !isSolo;
       if (recording || answerNeedsSave) {
         await stopAnswer(manualEditRef.current ? transcript : undefined);
         if (!mountedRef.current) return;
@@ -413,9 +400,8 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       });
       finishPromiseRef.current = finishOperation;
       await finishOperation;
-      const reportAnswer = await getLatestReportAnswer(currentSessionId, partnerQuestionMode);
       if (!mountedRef.current) return;
-      finish(reportAnswer);
+      finish(currentSessionId);
     } catch (error) { if (mountedRef.current) notifyRef.current(error instanceof Error ? error.message : "練習を終了できませんでした。"); }
     finally { if (mountedRef.current) setActionBusy(false); }
   };
