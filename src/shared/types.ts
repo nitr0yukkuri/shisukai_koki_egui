@@ -26,6 +26,9 @@ export type EsKind = (typeof ES_KINDS)[number];
 
 /** ESセット名の上限(外部設計書 §5.2)。 */
 export const ES_NAME_MAX_LENGTH = 30;
+/** 1ファイルあたりの読み込み上限。書類は読み取り後に保存しない。 */
+export const ES_DOCUMENT_MAX_BYTES = 15 * 1024 * 1024;
+export const ES_DOCUMENT_MAX_FILES = 4;
 
 /**
  * ES本文の上限(外部設計書 §5.2)。
@@ -74,6 +77,22 @@ export type EsSetInput = {
   id?: number;
   name: string;
   items: EsItem[];
+};
+
+/** A document temporarily sent to Electron Main for on-device text extraction. */
+export type EsDocumentImportInput = {
+  fileName: string;
+  data: Uint8Array | ArrayBuffer;
+};
+
+/** Extracted, categorized text returned for review before saving to SQLite. */
+export type EsDocumentImportResult = {
+  fileName: string;
+  method: "text" | "ocr";
+  items: EsItem[];
+  recognizedCharacters: number;
+  confidence: number | null;
+  warnings: string[];
 };
 
 export type QuestionSummary = {
