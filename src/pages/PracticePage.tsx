@@ -424,10 +424,10 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     </header>
     {isSolo ? <section className="practice-canvas" aria-label="面接官と質問"><div className="canvas-inner solo-interviewer">
       <div className="question-card"><span>{loadingSession ? "練習を準備中" : `質問 ${currentQuestionIndex} / ${prompt?.totalQuestions ?? 5}`}</span><strong>{currentQuestion}</strong></div>
-      <div className="avatar-silhouette" role="img" aria-label="面接官">
-        <span className="avatar-head" />
-        <span className="avatar-shoulders" />
-      </div>
+      <svg className="interviewer-avatar" viewBox="0 0 120 150" role="img" aria-label="面接官">
+        <circle cx="60" cy="38" r="19" fill="none" stroke="currentColor" strokeWidth="5" />
+        <path d="M27 126c2-39 14-62 33-62s31 23 33 62" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+      </svg>
     </div></section> : <section className="practice-canvas partner-practice-canvas" aria-label="面接相手との映像">
       <HostRtcPanel question={currentQuestion} questionIndex={currentQuestionIndex} questionSource={activeQuestionSource} questionReady={hasActiveQuestion} shouldAutoStartRecording={hasActiveQuestion && !answerSaved && !answerNeedsSave && !manualEditRef.current} canStartCall={!actionBusy && !recording && !startingAnswer && !savingAnswer && !answerNeedsSave && !(manualEditRef.current && !answerSaved)} stream={media.stream} acquireMedia={media.acquireMedia} startRecording={startAnswer} stopRecording={() => stopAnswer(manualEditRef.current ? transcriptRef.current : undefined)} releaseMedia={media.releaseMedia} onAcknowledgement={setAcknowledgement} onPartnerQuestion={acceptPartnerQuestion} />
     </section>}
