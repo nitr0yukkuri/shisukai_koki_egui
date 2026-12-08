@@ -117,7 +117,7 @@ function App() {
         {screen === "home" && <HomePage go={navigate} onRegisterDocuments={() => setShowEsRegistration(true)} />}
         {(screen === "solo" || screen === "partner") && <PracticePage key={navigation.position} mode={screen} questionSource={currentRoute.questionSource ?? "app"} question={question} setQuestion={setQuestion} setAnswer={() => { /* 回答は処理側が保存するので、画面側では持たない。 */ }} finish={finish} hint={() => setShowHint(true)} notify={notify} onGazeStatusChange={setGazeStatus} />}
         {screen === "history" && <HistoryPage sessions={sessions} loading={historyLoading} error={historyError} newest={newest} setNewest={setNewest} open={(sessionId) => goTo("report", sessionId)} reload={() => void loadHistory()} />}
-        {screen === "report" && currentRoute.report && <ReportPage sessionId={currentRoute.report.sessionId} />}
+        {screen === "report" && currentRoute.report && <ReportPage sessionId={currentRoute.report.sessionId} onDeleted={() => { notify("練習を消しました。"); navigate("history"); }} />}
         {screen === "settings" && <SettingsPage accent={accent} setAccent={setAccent} notifications={notifications} toggleNotification={toggleNotification} profile={profile} editProfile={() => setShowProfile(true)} notify={notify} />}
       </main>
     </div>
