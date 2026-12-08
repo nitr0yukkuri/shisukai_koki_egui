@@ -54,7 +54,7 @@ export function HistoryPage({ sessions, loading, error, newest, setNewest, open,
             <strong>{session.esSetName ?? "ESを使っていません"}</strong>
             <span className="answer-log-label"><Image name="history-log.svg" />回答ログ</span>
             <span className="answer-excerpt">
-              {session.answeredCount} / {session.turnCount} 問に回答
+              {session.answeredCount} / {session.turnCount} 問を確定（無回答を含む）
               {minutes !== null && ` ・ ${minutes}分`}
               {session.status === "interrupted" && " ・ 途中で終わっています"}
             </span>

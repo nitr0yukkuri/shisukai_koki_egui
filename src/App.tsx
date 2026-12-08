@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { moveRoute, pushRoute } from "./app/navigation";
 import type { Navigation } from "./app/navigation";
+import { waitForPracticeCleanup } from "./app/practice-lifecycle";
 import { readStoredAccent, readStoredNotifications, readStoredProfile } from "./app/storage";
 import type { NavScreen, Screen } from "./app/types";
 import { HintDialog } from "./dialogs/HintDialog";
@@ -51,6 +52,7 @@ function App() {
       return [] as SessionSummary[];
     }
     setHistoryLoading(true);
+    await waitForPracticeCleanup();
     const result = await api.history.list();
     setHistoryLoading(false);
     if (!result.ok) {
@@ -103,16 +105,7 @@ function App() {
     history: "一人でできる、振り返り・評価", report: "一人でできる、振り返り・評価", settings: "アカウント・環境設定",
   };
 
-  /**
-   * 練習を終えたあと、その練習の振り返りを開く。
-   * 処理側は新しい順で返すので、先頭がいま終えた練習になる。
-   */
-  const finish = () => {
-    void loadHistory().then((list) => {
-      if (list.length > 0) goTo("report", list[0].id);
-      else goTo("history");
-    });
-  };
+  const finish = (sessionId: number) => goTo("report", sessionId);
 
   return <div className="app-frame" style={{ "--accent": accent } as CSSProperties & { "--accent": string }}>
     <Sidebar screen={screen} onNavigate={navigate} /><div className="app-main"><TopBar title={titles[screen]} canGoBack={navigation.position > 0} canGoForward={navigation.position < navigation.entries.length - 1} goBack={() => moveNavigation(-1)} goForward={() => moveNavigation(1)} />
