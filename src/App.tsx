@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import type { CSSProperties } from "react";
 import { moveRoute, pushRoute } from "./app/navigation";
 import type { Navigation } from "./app/navigation";
 import { waitForPracticeCleanup } from "./app/practice-lifecycle";
-import { readStoredAccent, readStoredNotifications, readStoredProfile } from "./app/storage";
+import { readStoredNotifications, readStoredProfile } from "./app/storage";
 import type { NavScreen, Screen } from "./app/types";
 import { HintDialog } from "./dialogs/HintDialog";
 import { ProfileDialog } from "./dialogs/ProfileDialog";
@@ -35,7 +34,6 @@ function App() {
   });
   const [question, setQuestion] = useState(0);
   const [newest, setNewest] = useState(true);
-  const [accent, setAccent] = useState(readStoredAccent);
   const [notifications, setNotifications] = useState(readStoredNotifications);
   const [profile, setProfile] = useState(readStoredProfile);
   const [showProfile, setShowProfile] = useState(false);
@@ -80,11 +78,10 @@ function App() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem("jobuhan:accent", accent);
       window.localStorage.setItem("jobuhan:notifications", JSON.stringify(notifications));
       window.localStorage.setItem("jobuhan:profile", JSON.stringify(profile));
     } catch { /* Keep settings usable for the current session when local storage is unavailable. */ }
-  }, [accent, notifications, profile]);
+  }, [notifications, profile]);
 
   // 履歴の画面に入るたびに読み直す。練習の直後でも最新が出るように。
   useEffect(() => {
@@ -111,14 +108,14 @@ function App() {
 
   const finish = (sessionId: number) => goTo("report", sessionId);
 
-  return <div className="app-frame" style={{ "--accent": accent } as CSSProperties & { "--accent": string }}>
+  return <div className="app-frame">
     <Sidebar screen={screen} onNavigate={navigate} /><div className="app-main"><TopBar title={titles[screen]} canGoBack={navigation.position > 0} canGoForward={navigation.position < navigation.entries.length - 1} goBack={() => moveNavigation(-1)} goForward={() => moveNavigation(1)} showGazeIndicator={screen === "solo"} gazeStatus={gazeStatus} />
       <main className={"app-content screen-" + screen}>
         {screen === "home" && <HomePage go={navigate} onRegisterDocuments={() => setShowEsRegistration(true)} />}
         {(screen === "solo" || screen === "partner") && <PracticePage key={navigation.position} mode={screen} questionSource={currentRoute.questionSource ?? "app"} question={question} setQuestion={setQuestion} setAnswer={() => { /* 回答は処理側が保存するので、画面側では持たない。 */ }} finish={finish} hint={() => setShowHint(true)} notify={notify} onGazeStatusChange={setGazeStatus} />}
         {screen === "history" && <HistoryPage sessions={sessions} loading={historyLoading} error={historyError} newest={newest} setNewest={setNewest} open={(sessionId) => goTo("report", sessionId)} reload={() => void loadHistory()} />}
         {screen === "report" && currentRoute.report && <ReportPage sessionId={currentRoute.report.sessionId} onDeleted={() => { notify("練習を消しました。"); navigate("history"); }} />}
-        {screen === "settings" && <SettingsPage accent={accent} setAccent={setAccent} notifications={notifications} toggleNotification={toggleNotification} profile={profile} editProfile={() => setShowProfile(true)} notify={notify} />}
+        {screen === "settings" && <SettingsPage notifications={notifications} toggleNotification={toggleNotification} profile={profile} editProfile={() => setShowProfile(true)} notify={notify} />}
       </main>
     </div>
     {notice && <div className="status-toast" role="status"><span>{notice}</span><button type="button" aria-label="閉じる" onClick={() => setNotice("")}>×</button></div>}

@@ -74,8 +74,8 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .home-heading p { margin: 0; color: #526c65; font-size: 15px; line-height: 1.75; }
 .home-brand-logo { position: absolute; z-index: 1; top: 18px; right: 12px; width: 480px; height: 192px; object-fit: cover; object-position: center 50%; }
 .home-card-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 102px; }
-.home-card { min-width: 0; height: 276px; padding: 20px; border: 1px solid #d6e4ce; border-radius: 18px; background: white; box-shadow: 0 9px 22px rgb(13 46 36 / 7%); }
-.start-card { height: auto; min-height: 320px; border-color: #bfe6d5; background: #f1faf5; }
+.home-card { min-width: 0; height: auto; min-height: 320px; padding: 20px; border: 1px solid #d6e4ce; border-radius: 18px; background: white; box-shadow: 0 9px 22px rgb(13 46 36 / 7%); }
+.start-card { border-color: #bfe6d5; background: #f1faf5; }
 .home-card-intro { position: relative; display: flex; align-items: center; gap: 18px; height: 128px; }
 .home-icon-disc { display: grid; flex: 0 0 88px; width: 88px; height: 88px; place-items: center; border-radius: 50%; background: #d8f3e6; }
 .documents-disc { background: #e6f4ef; }
@@ -85,7 +85,6 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .home-card-copy p { margin: 7px 0 0; color: #526c65; font-size: 14px; line-height: 1.65; }
 .card-arrow { position: absolute; top: 53px; right: 0; width: 22px; height: 22px; object-fit: contain; }
 .start-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 17px; }
-.partner-question-start { grid-column: 1 / -1; min-height: 44px; border-color: var(--accent-border); background: #fff; color: var(--accent); }
 .button { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: 72px; padding: 8px 12px; border: 1px solid transparent; border-radius: 10px; font-size: 13px; font-weight: 700; transition: background-color 130ms ease, transform 130ms ease; }
 .button:hover { transform: translateY(-1px); }
 .button img { width: 20px; height: 20px; object-fit: contain; }
@@ -112,9 +111,6 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .question-card { position: absolute; z-index: 1; top: 15px; left: 15px; display: grid; gap: 4px; max-width: min(520px, 72%); padding: 10px 14px; border: 1px solid rgb(255 255 255 / 70%); border-radius: 10px; background: rgb(255 255 255 / 88%); }
 .question-card span { color: var(--accent); font-size: 11px; font-weight: 700; }
 .question-card strong { color: #18392c; font-size: 16px; line-height: 1.45; }
-.avatar-silhouette { position: relative; width: 150px; height: 160px; opacity: .9; }
-.avatar-head { position: absolute; top: 9px; left: 50%; width: 62px; height: 62px; transform: translateX(-50%); border-radius: 24px; background: #758293; }
-.avatar-shoulders { position: absolute; top: 67px; left: 50%; width: 130px; height: 64px; transform: translateX(-50%); border-radius: 34px; background: #758293; }
 .transcript-card { height: auto; min-height: 286px; margin-top: 16px; padding: 15px 17px 12px; border: 1px solid var(--border); border-radius: 14px; background: white; }.transcript-header { display: flex; align-items: center; justify-content: space-between; height: 24px; margin-bottom: 10px; }
 .transcript-title, .record-status { display: flex; align-items: center; }
 .transcript-title { gap: 9px; min-width: 0; }
@@ -152,7 +148,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .privacy-note { position: absolute; right: 28px; bottom: 1px; left: 28px; margin: 0; color: #607668; font-size: 10px; text-align: center; }
 .solo-interviewer { background: radial-gradient(circle at 50% 45%, #f6faf6 0, #dcebe0 60%, #d1e4d6 100%); }
 .solo-interviewer .question-card { max-width: min(520px, 58%); }
-.interviewer-avatar { width: min(245px, 36%); max-height: 90%; object-fit: contain;  }
+.interviewer-avatar { width: min(145px, 34%); max-height: 90%; color: #758293; }
 .partner-practice-canvas { height: auto; min-height: 430px; padding: 16px; background: #eaf2e6; }
 .partner-practice-canvas .host-rtc-panel { min-width: 0; }
 .partner-practice-canvas .rtc-video-grid { margin-top: 10px; }
@@ -277,11 +273,6 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .device-select span { color: #607668; }
 .setting-button { padding: 0 8px; background: var(--sage); color: var(--accent); font-weight: 600; }
 .setting-button:hover { background: #deeee2; }
-.color-picker { display: flex; align-items: center; gap: 10px; margin-top: 48px; }
-.color-choice { display: grid; width: 34px; height: 34px; padding: 0; place-items: center; border: 2px solid transparent; border-radius: 50%; background: transparent; }
-.color-choice.chosen { border-color: #18392c; }
-.color-choice img { width: 30px; height: 30px; }
-.color-picker > strong { margin-left: 7px; font-size: 12px; }
 .account-panel { display: flex; align-items: center; justify-content: space-between; height: 58px; margin-top: 24px; padding: 8px 12px; border-radius: 12px; background: var(--sage); font-size: 11px; font-weight: 600; }
 .account-panel .setting-button { width: 142px; height: 40px; }
 .profile-panel { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
@@ -291,7 +282,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .profile-panel small { color: #607668; font-size: 13px; line-height: 1.5; }
 .profile-panel .setting-button { width: 140px; height: 40px; }
 .notification-card .setting-title { margin-bottom: 15px; }
-.notification-list { display: grid; gap: 10px; }
+.notification-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .notification-row { display: flex; align-items: center; justify-content: space-between; color: #18392c; font-size: 10px; }
 .toggle-button { position: relative; width: 38px; height: 20px; padding: 2px; border: 0; border-radius: 12px; background: #e5eee4; }
 .toggle-button span { display: block; width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); transition: transform 140ms ease; }
@@ -414,8 +405,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
   .home-heading h1 { max-width: calc(100% - 320px); font-size: 27px; }
   .home-brand-logo { top: 12px; right: 20px; width: 300px; height: 120px; }
   .home-card-grid { grid-template-columns: 1fr; gap: 14px; margin-top: 45px; }
-  .home-card { height: 215px; }
-  .start-card { height: auto; min-height: 260px; }
+  .home-card { height: auto; min-height: 260px; }
   .home-decoration { opacity: .7; }
   .practice-view { min-width: 980px; }
 }
@@ -498,6 +488,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .settings-view { display: flex; min-height: 100%; flex-direction: column; padding: 14px 24px 20px; }
 .settings-heading { flex: 0 0 90px; height: 90px; }
 .settings-grid { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(184px, 1fr)); gap: 12px 16px; }
+.settings-grid .notification-card { grid-column: 1 / -1; }
 .setting-card { height: auto; min-height: 184px; padding: 14px 16px; border-radius: 16px; }
 .home-icon-disc { background: var(--accent-soft); }
 .documents-disc { background: color-mix(in srgb, var(--accent) 8%, white); }
@@ -510,7 +501,6 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .nav-item:hover, .nav-item.is-active { background: color-mix(in srgb, var(--accent) 70%, var(--forest)); }
 .topbar-history-controls button { color: var(--accent); }
 .score-track i { background: var(--accent); }
-.color-choice.chosen { border-color: var(--accent); }
 .setting-button:hover { background: var(--accent-soft); }
 
 @media (max-width: 1100px) {
@@ -522,6 +512,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
   .settings-view { display: block; }
   .settings-heading { height: auto; min-height: 90px; }
   .settings-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(184px, auto); }
+  .settings-grid .notification-card { grid-column: auto; }
 }
 
 @media (max-width: 760px) {
@@ -561,7 +552,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
   .practice-heading { height: auto; min-height: 78px; }
   .practice-canvas { height: clamp(210px, 35vh, 300px); margin-top: 8px; }
   .partner-practice-canvas { height: auto; min-height: 0; }
-  .interviewer-avatar { width: min(180px, 38%); }
+  .interviewer-avatar { width: min(115px, 34%); }
   .solo-interviewer .question-card { max-width: min(520px, 68%); }
   .transcript-card { height: auto; margin-top: 12px; padding: 12px; }
   .transcript-header { gap: 8px; }
