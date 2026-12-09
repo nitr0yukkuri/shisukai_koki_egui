@@ -5,10 +5,13 @@ import type { EsRepository } from "../repositories/es-repository.ts";
 import {
   ES_KINDS,
   ES_NAME_MAX_LENGTH,
+  type EsDocumentImportInput,
+  type EsDocumentImportResult,
   type EsSet,
   type EsSetInput,
   type EsSetSummary,
 } from "../../shared/types.ts";
+import { importEsDocument } from "./es-document-importer.ts";
 
 export class EsService {
   private readonly database: AppDatabase;
@@ -35,6 +38,11 @@ export class EsService {
       throw new AppError("E_NOT_FOUND", "ESが見つかりません。");
     }
     return esSet;
+  }
+
+  /** Extract a document in Electron Main without retaining or transmitting the source file. */
+  importDocument(input: EsDocumentImportInput): Promise<EsDocumentImportResult> {
+    return importEsDocument(input);
   }
 
   /**

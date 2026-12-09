@@ -4,6 +4,7 @@ export const INVOKE_CHANNELS = {
   esList: "es:list",
   esGet: "es:get",
   esSave: "es:save",
+  esImportDocument: "es:importDocument",
   esDuplicate: "es:duplicate",
   esDelete: "es:delete",
   practiceStart: "practice:start",

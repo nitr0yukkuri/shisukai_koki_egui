@@ -1,12 +1,5 @@
-import { accentColors, defaultProfile } from "./data";
+import { defaultProfile } from "./data";
 import type { Profile } from "./types";
-
-export function readStoredAccent(): string {
-  try {
-    const saved = window.localStorage.getItem("jobuhan:accent");
-    return accentColors.some((color) => color.value === saved) ? saved! : "#1e7149";
-  } catch { return "#1e7149"; }
-}
 
 export function readStoredNotifications(): boolean[] {
   try {

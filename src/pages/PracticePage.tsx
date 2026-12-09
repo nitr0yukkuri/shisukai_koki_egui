@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { questions } from "../app/data";
+import { setPracticeCleanup, waitForPracticeCleanup } from "../app/practice-lifecycle";
 import type { Mode } from "../app/types";
 import { ANSWER_TEXT_MAX_LENGTH, type MetricsUpdateEvent, type PartnerQuestionStarted, type PracticePrompt, type QuestionSource, type SttFinalEvent, type SttPartialEvent, type SttErrorEvent } from "../shared/types";
 import { Image } from "../components/Image";
@@ -7,15 +8,14 @@ import { MicLevelMeter } from "../components/MicLevelMeter";
 import { useAudioCapture } from "../audio/useAudioCapture";
 import { HostRtcPanel } from "../rtc/HostRtcPanel";
 import "../rtc/join.css";
+import { useGazeAttention, type GazeStatus } from "../gaze/useGazeAttention";
 
-let practiceSessionLifecycle: Promise<void> = Promise.resolve();
-
-export function PracticePage({ mode, questionSource, question, setQuestion, setAnswer, finish, hint, notify }: {
+export function PracticePage({ mode, questionSource, question, setQuestion, setAnswer, finish, hint, notify, onGazeStatusChange }: {
   mode: Mode; question: number; setQuestion: (index: number) => void;
   questionSource: QuestionSource;
   setAnswer: (value: string) => void;
-  finish: (answer?: { question: string; answer: string } | null) => void;
-  hint: () => void; notify: (message: string) => void;
+  finish: (sessionId: number) => void;
+  hint: () => void; notify: (message: string) => void; onGazeStatusChange: (status: GazeStatus) => void;
 }) {
   const isSolo = mode === "solo";
   const media = useAudioCapture();
@@ -30,6 +30,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   const activeTurnRef = useRef<{ sessionId: number; turnId: number } | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [recording, setRecording] = useState(false);
+  useGazeAttention(isSolo ? media.stream : null, isSolo && recording, onGazeStatusChange);
   const [savingAnswer, setSavingAnswer] = useState(false);
   const [answerNeedsSave, setAnswerNeedsSave] = useState(false);
   const [answerSaved, setAnswerSaved] = useState(false);
@@ -58,7 +59,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   useEffect(() => {
     let cancelled = false;
     let pendingStart: Promise<void> | null = null;
-    const previousLifecycle = practiceSessionLifecycle;
+    const previousLifecycle = waitForPracticeCleanup();
     const activeQuestionSource: QuestionSource = isSolo ? "app" : questionSource;
     setLoadingSession(true);
     setSessionId(null);
@@ -135,9 +136,9 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
           media.releaseMedia();
         }
       });
-      practiceSessionLifecycle = cleanup.catch((error: unknown) => {
+      setPracticeCleanup(cleanup.catch((error: unknown) => {
         notifyRef.current(error instanceof Error ? error.message : "練習を終了できませんでした。");
-      });
+      }));
     };
   }, [isSolo, questionSource, media.releaseMedia, media.stopRecording]);
 
@@ -195,8 +196,17 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     let begun: { turnId: number } | null = null;
     const starting = (async () => {
       try {
-        if (!source) {
-          source = await media.acquireMedia(!isSolo);
+        if (!source || (isSolo && !source.getVideoTracks().some((track) => track.readyState === "live"))) {
+          if (isSolo) {
+            try {
+              source = await media.acquireMedia(true);
+            } catch {
+              // Keep audio-only practice available when no camera is connected or permission is declined.
+              source = await media.acquireMedia(false);
+            }
+          } else {
+            source = await media.acquireMedia(true);
+          }
           acquiredHere = true;
         }
         const result = await window.jobuhan.practice.beginAnswer(currentSessionId);
@@ -260,13 +270,14 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         if (activeTurnRef.current) setAnswerNeedsSave(true);
         throw error;
       } finally {
+        if (isSolo) media.releaseMedia();
         setSavingAnswer(false);
       }
     })();
     stopAnswerPromiseRef.current = stopping;
     try { await stopping; }
     finally { stopAnswerPromiseRef.current = null; }
-  }, [media.stopRecording, recording, setAnswer]);
+  }, [isSolo, media.releaseMedia, media.stopRecording, recording, setAnswer]);
 
   const acceptPartnerQuestion = useCallback(async (questionText: string) => {
     if (isSolo || questionSource !== "partner") throw new Error("この練習では相手からの質問を受け付けていません。");
@@ -300,15 +311,6 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     if (!activeTurnRef.current) activeTurnRef.current = { sessionId: currentSessionId, turnId: currentTurnId };
     await stopAnswer(text);
   }, [stopAnswer, transcript]);
-
-  const getLatestReportAnswer = useCallback(async (activeSessionId: number, partnerQuestionMode = false) => {
-    const detail = await window.jobuhan.history.get(activeSessionId);
-    if (!detail.ok) return partnerQuestionMode ? null : undefined;
-    const lastAnswered = [...detail.data.turns].reverse().find((turn) => turn.status === "answered" || turn.status === "skipped");
-    return lastAnswered
-      ? { question: lastAnswered.questionText, answer: lastAnswered.answerText }
-      : partnerQuestionMode ? null : undefined;
-  }, []);
 
   const goNext = async () => {
     if (actionBusy) return;
@@ -355,11 +357,9 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       if (result.data.done) {
         sessionIdRef.current = null;
         if (mountedRef.current) setSessionId(null);
-        const reportAnswer = await getLatestReportAnswer(currentSessionId);
-        if (!mountedRef.current) return;
         await media.stopRecording();
         if (!mountedRef.current) return;
-        finish(reportAnswer);
+        finish(currentSessionId);
         return;
       }
       setPrompt(result.data.prompt);
@@ -384,7 +384,6 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     if (startingAnswerRef.current) { notify("マイクの準備が終わってから操作してください。"); return; }
     setActionBusy(true);
     try {
-      const partnerQuestionMode = questionSource === "partner" && !isSolo;
       if (recording || answerNeedsSave) {
         await stopAnswer(manualEditRef.current ? transcript : undefined);
         if (!mountedRef.current) return;
@@ -401,9 +400,8 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       });
       finishPromiseRef.current = finishOperation;
       await finishOperation;
-      const reportAnswer = await getLatestReportAnswer(currentSessionId, partnerQuestionMode);
       if (!mountedRef.current) return;
-      finish(reportAnswer);
+      finish(currentSessionId);
     } catch (error) { if (mountedRef.current) notifyRef.current(error instanceof Error ? error.message : "練習を終了できませんでした。"); }
     finally { if (mountedRef.current) setActionBusy(false); }
   };
@@ -426,7 +424,10 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     </header>
     {isSolo ? <section className="practice-canvas" aria-label="面接官と質問"><div className="canvas-inner solo-interviewer">
       <div className="question-card"><span>{loadingSession ? "練習を準備中" : `質問 ${currentQuestionIndex} / ${prompt?.totalQuestions ?? 5}`}</span><strong>{currentQuestion}</strong></div>
-      <img className="interviewer-avatar" src="./figma/interviewer-avatar.svg" alt="面接官" />
+      <svg className="interviewer-avatar" viewBox="0 0 120 150" role="img" aria-label="面接官">
+        <circle cx="60" cy="38" r="19" fill="none" stroke="currentColor" strokeWidth="5" />
+        <path d="M27 126c2-39 14-62 33-62s31 23 33 62" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+      </svg>
     </div></section> : <section className="practice-canvas partner-practice-canvas" aria-label="面接相手との映像">
       <HostRtcPanel question={currentQuestion} questionIndex={currentQuestionIndex} questionSource={activeQuestionSource} questionReady={hasActiveQuestion} shouldAutoStartRecording={hasActiveQuestion && !answerSaved && !answerNeedsSave && !manualEditRef.current} canStartCall={!actionBusy && !recording && !startingAnswer && !savingAnswer && !answerNeedsSave && !(manualEditRef.current && !answerSaved)} stream={media.stream} acquireMedia={media.acquireMedia} startRecording={startAnswer} stopRecording={() => stopAnswer(manualEditRef.current ? transcriptRef.current : undefined)} releaseMedia={media.releaseMedia} onAcknowledgement={setAcknowledgement} onPartnerQuestion={acceptPartnerQuestion} />
     </section>}
