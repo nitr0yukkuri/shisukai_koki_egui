@@ -32,20 +32,28 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   const streamRef = useRef<MediaStream | null>(null);
   const startingTestRef = useRef(false);
   const testRequestRef = useRef(0);
+  const mountedRef = useRef(false);
 
   const refresh = useCallback(async () => {
     const found = await listMicrophones();
+    if (!mountedRef.current) return;
     setDevices(found);
     // 名前が1つでも取れていれば、許可は下りている。
     setNamed(found.some((device) => device.label !== "名前の取れないマイク"));
   }, []);
 
   useEffect(() => {
-    void loadMicrophoneId().then(setChosen);
+    mountedRef.current = true;
+    void loadMicrophoneId().then((deviceId) => {
+      if (mountedRef.current) setChosen(deviceId);
+    });
     void refresh();
     const onChange = () => void refresh();
     navigator.mediaDevices?.addEventListener?.("devicechange", onChange);
-    return () => navigator.mediaDevices?.removeEventListener?.("devicechange", onChange);
+    return () => {
+      mountedRef.current = false;
+      navigator.mediaDevices?.removeEventListener?.("devicechange", onChange);
+    };
   }, [refresh]);
 
   const stopTest = useCallback(() => {
@@ -77,6 +85,7 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
       for (const track of temporary.getTracks()) track.stop();
       await refresh();
     } catch (failure) {
+      if (!mountedRef.current) return;
       setError(failure instanceof Error ? failure.message : "マイクを確認できませんでした。");
     }
   };
@@ -84,6 +93,7 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   const choose = async (deviceId: string) => {
     setChosen(deviceId);
     const failure = await saveMicrophoneId(deviceId);
+    if (!mountedRef.current) return;
     if (failure) {
       setError(failure);
       return;
