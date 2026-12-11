@@ -16,7 +16,7 @@ export function pushRoute(current: Navigation, next: Screen, sessionId?: number,
   return { entries, position: entries.length - 1 };
 }
 
-/** Replace the active route and discard its forward history. */
+/** 選択したタブを、現在の画面履歴に記録する。 */
 export function updateReportTab(current: Navigation, tab: ReportTab): Navigation {
   const route = current.entries[current.position];
   if (route?.screen !== "report" || !route.report || (route.report.tab ?? "all") === tab) return current;
