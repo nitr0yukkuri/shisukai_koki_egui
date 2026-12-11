@@ -137,25 +137,31 @@ export function ReportPage({ sessionId, tab, setTab, onDeleted }: {
           <small>/ {totalTurns} 問</small>
         </div>
         <div className="overall-message">
-          <strong>{totalTurns > 0 && answeredCount === totalTurns ? "すべて記録しました" : "回答の記録状況"}</strong>
-          <p>保存された回答の件数です。点数や面接の評価ではありません。</p>
+          <strong>{totalTurns === 0
+            ? "質問の記録はありません"
+            : answeredCount === totalTurns ? "すべて記録しました" : "回答の記録状況"}</strong>
+          <p>{totalTurns === 0
+            ? "この練習では、質問が記録されていません。"
+            : "保存された回答の件数です。点数や面接の評価ではありません。"}</p>
         </div>
       </article>
 
       <article className="report-card breakdown-card">
         <h2>質問ごとの状態</h2>
-        {breakdown.map((row) => (
-          <div className="breakdown-row" key={row.label}>
-            <span>{row.label}</span>
-            <span className="breakdown-track">
-              <i
-                className={row.attention ? "amber" : ""}
-                style={{ width: totalTurns === 0 ? "0%" : `${(row.value / totalTurns) * 100}%` }}
-              />
-            </span>
-            <strong>{row.value}/{totalTurns}</strong>
-          </div>
-        ))}
+        {totalTurns === 0
+          ? <p className="transcript-empty">質問の記録がありません。</p>
+          : breakdown.map((row) => (
+            <div className="breakdown-row" key={row.label}>
+              <span>{row.label}</span>
+              <span className="breakdown-track">
+                <i
+                  className={row.attention ? "amber" : ""}
+                  style={{ width: `${(row.value / totalTurns) * 100}%` }}
+                />
+              </span>
+              <strong>{row.value}/{totalTurns}</strong>
+            </div>
+          ))}
       </article>
     </div>
 
@@ -184,15 +190,17 @@ export function ReportPage({ sessionId, tab, setTab, onDeleted }: {
       <article className="report-card feedback-card">
         <h2>振り返りポイント</h2>
         <div className="good-points">
-          <strong>記録された回答</strong>
-          <p>{answeredCount} 問の回答が保存されています。</p>
+          <strong>今回の記録</strong>
+          <p>{answeredCount} 問分の回答が保存されています。</p>
         </div>
         <div className="next-points">
-          <strong>次に見返すポイント</strong>
+          <strong>自分で確認すること</strong>
           <p>
-            {totalTurns - answeredCount > 0
-              ? `${totalTurns - answeredCount} 問は回答記録がありません。質問ごとの状態と会話ログを確認してください。`
-              : "回答を読み返して、経験や具体例が伝わっているかご自身で確認してください。"}
+            {totalTurns === 0
+              ? "この練習では、質問の記録がありません。"
+              : totalTurns - answeredCount > 0
+                ? `${totalTurns - answeredCount} 問は回答がありません。質問ごとの状態と会話ログを確認してください。`
+                : "回答を読み返して、経験や具体例が伝わっているかご自身で確認してください。"}
           </p>
         </div>
       </article>
