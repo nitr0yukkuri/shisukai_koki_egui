@@ -96,6 +96,9 @@ export function ReportPage({ sessionId, tab, setTab, onDeleted }: {
   }
 
   const transcript = toTranscript(detail);
+  const fullTranscript = transcript
+    .map((line) => `${line.speaker === "interviewer" ? "質問" : "あなた"}：${line.text}`)
+    .join("\n");
   const sampleScore = 78;
   const scoreCircumference = 2 * Math.PI * 51.5;
   const rows = tab === "answers" ? [] : sampleReportRows[tab];
@@ -229,12 +232,10 @@ export function ReportPage({ sessionId, tab, setTab, onDeleted }: {
         {tab === "answers"
           ? transcript.length === 0
             ? <p className="transcript-empty">この練習に会話の記録はありません。</p>
-            : transcript.map((line) => (
-              <div className="transcript-row transcript-full" key={line.key}>
-                <span>{line.speaker === "interviewer" ? "質問" : "あなた"}</span>
-                <p>{line.text}</p>
+            : <div className="transcript-row transcript-full">
+                <span>書き起こし</span>
+                <p>{fullTranscript}</p>
               </div>
-            ))
           : rows.map((row) => (
             <div className="transcript-row" key={row.time}>
               <time>{row.time}</time>
