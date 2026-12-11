@@ -27,26 +27,37 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   const [chosen, setChosen] = useState(DEFAULT_MICROPHONE);
   const [named, setNamed] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [startingTest, setStartingTest] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState("");
   // 入った音はそのままスピーカーへ返す。鳴き出したときのために、黙らせる手を用意する。
   const [muted, setMuted] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
   const monitorRef = useRef<MicMonitor | null>(null);
+  const startingTestRef = useRef(false);
+  const testRequestRef = useRef(0);
+  const mountedRef = useRef(false);
 
   const refresh = useCallback(async () => {
     const found = await listMicrophones();
+    if (!mountedRef.current) return;
     setDevices(found);
     // 名前が1つでも取れていれば、許可は下りている。
     setNamed(found.some((device) => device.label !== "名前の取れないマイク"));
   }, []);
 
   useEffect(() => {
-    void loadMicrophoneId().then(setChosen);
+    mountedRef.current = true;
+    void loadMicrophoneId().then((deviceId) => {
+      if (mountedRef.current) setChosen(deviceId);
+    });
     void refresh();
     const onChange = () => void refresh();
     navigator.mediaDevices?.addEventListener?.("devicechange", onChange);
-    return () => navigator.mediaDevices?.removeEventListener?.("devicechange", onChange);
+    return () => {
+      mountedRef.current = false;
+      navigator.mediaDevices?.removeEventListener?.("devicechange", onChange);
+    };
   }, [refresh]);
 
   const stopMonitor = useCallback(() => {
@@ -57,10 +68,14 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
 
   const stopTest = useCallback(() => {
     stopMonitor();
+    // 許可待ちの getUserMedia があとから成功しても、そのストリームを無効にする。
+    testRequestRef.current += 1;
+    startingTestRef.current = false;
     for (const track of streamRef.current?.getTracks() ?? []) track.stop();
     streamRef.current = null;
     setStream(null);
     setTesting(false);
+    setStartingTest(false);
   }, [stopMonitor]);
 
   // 画面を離れるときにマイクを離す。つけっぱなしにしない。
@@ -81,6 +96,7 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
       for (const track of temporary.getTracks()) track.stop();
       await refresh();
     } catch (failure) {
+      if (!mountedRef.current) return;
       setError(failure instanceof Error ? failure.message : "マイクを確認できませんでした。");
     }
   };
@@ -88,6 +104,7 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   const choose = async (deviceId: string) => {
     setChosen(deviceId);
     const failure = await saveMicrophoneId(deviceId);
+    if (!mountedRef.current) return;
     if (failure) {
       setError(failure);
       return;
@@ -105,17 +122,18 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   };
 
   /** 入った音をスピーカーへ返しはじめる。返せなくてもテスト自体は続ける。 */
-  const startMonitor = async (opened: MediaStream, quiet: boolean) => {
+  const startMonitor = async (opened: MediaStream, quiet: boolean, requestId: number) => {
     stopMonitor();
     try {
       const monitor = await startMicMonitor(opened, quiet);
-      // 返す準備をしている間にテストが止められていたら、すぐ畳む。
-      if (streamRef.current !== opened) {
+      // 返す支度をしている間にテストが止められていたら、すぐ畳む。
+      if (requestId !== testRequestRef.current || streamRef.current !== opened) {
         void monitor.stop();
         return;
       }
       monitorRef.current = monitor;
     } catch (failure) {
+      if (requestId !== testRequestRef.current || !mountedRef.current) return;
       setError(failure instanceof Error ? failure.message : "音を返せませんでした。");
     }
   };
@@ -127,15 +145,30 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   };
 
   const startTest = async (deviceId = chosen) => {
+    if (startingTestRef.current) return;
+    startingTestRef.current = true;
+    const requestId = ++testRequestRef.current;
+    setStartingTest(true);
     setError("");
     try {
       const opened = await openMicrophone(deviceId);
+      if (requestId !== testRequestRef.current) {
+        for (const track of opened.getTracks()) track.stop();
+        return;
+      }
       streamRef.current = opened;
       setStream(opened);
       setTesting(true);
-      await startMonitor(opened, muted);
+      await startMonitor(opened, muted, requestId);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "マイクを開けませんでした。");
+      if (requestId === testRequestRef.current) {
+        setError(failure instanceof Error ? failure.message : "マイクを開けませんでした。");
+      }
+    } finally {
+      if (requestId === testRequestRef.current) {
+        startingTestRef.current = false;
+        setStartingTest(false);
+      }
     }
   };
 
@@ -146,6 +179,7 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
       <select
         className="device-select"
         aria-label="使うマイク"
+        disabled={startingTest}
         value={chosen}
         onChange={(event) => void choose(event.currentTarget.value)}
         style={{ minWidth: 0, flex: "1 1 200px" }}
@@ -156,8 +190,9 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
       <button
         type="button"
         className="setting-button"
+        disabled={startingTest}
         onClick={() => void (testing ? stopTest() : startTest())}
-      >{testing ? "テストを止める" : "入力をテスト"}</button>
+      >{testing ? "テストを止める" : startingTest ? "起動中…" : "入力をテスト"}</button>
     </div>
 
     {!named && <button type="button" className="setting-button" onClick={() => void loadNames()}>

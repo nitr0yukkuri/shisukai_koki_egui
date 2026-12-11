@@ -1,5 +1,5 @@
 import type { QuestionSource } from "../shared/types";
-import type { NavigationEntry, Screen } from "./types";
+import type { NavigationEntry, ReportTab, Screen } from "./types";
 
 export type Navigation = { entries: NavigationEntry[]; position: number };
 
@@ -8,6 +8,30 @@ export function pushRoute(current: Navigation, next: Screen, sessionId?: number,
   const previousEntry = entries[entries.length - 1];
   if (next !== "report" && previousEntry?.screen === next) return current;
   if (next === "report" && sessionId === undefined) return current;
+  entries.push(next === "report"
+    ? { screen: next, report: { sessionId: sessionId! } }
+    : next === "partner"
+      ? { screen: next, questionSource: questionSource ?? "app" }
+      : { screen: next });
+  return { entries, position: entries.length - 1 };
+}
+
+/** 選択したタブを、現在の画面履歴に記録する。 */
+export function updateReportTab(current: Navigation, tab: ReportTab): Navigation {
+  const route = current.entries[current.position];
+  if (route?.screen !== "report" || !route.report || (route.report.tab ?? "all") === tab) return current;
+  const entries = current.entries.slice();
+  entries[current.position] = { ...route, report: { ...route.report, tab } };
+  return { ...current, entries };
+}
+
+export function replaceRoute(current: Navigation, next: Screen, sessionId?: number, questionSource?: QuestionSource): Navigation {
+  if (next === "report" && sessionId === undefined) return current;
+  const entries = current.entries.slice(0, current.position);
+  const previousEntry = entries[entries.length - 1];
+  if (next !== "report" && previousEntry?.screen === next) {
+    return { entries, position: entries.length - 1 };
+  }
   entries.push(next === "report"
     ? { screen: next, report: { sessionId: sessionId! } }
     : next === "partner"
