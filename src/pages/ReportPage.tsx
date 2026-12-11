@@ -13,9 +13,30 @@ function bridge(): JobuhanBridge | null {
   return (window as Window & { jobuhan?: JobuhanBridge }).jobuhan ?? null;
 }
 
-export function ReportPage({ sessionId }: { sessionId: number }) {
+export function ReportPage({ sessionId, onDeleted }: {
+  sessionId: number;
+  /** この練習を消したあとに呼ぶ。一覧へ戻るために使う。 */
+  onDeleted: () => void;
+}) {
   const [detail, setDetail] = useState<SessionDetail | null>(null);
   const [error, setError] = useState("");
+  /** 削除は戻せないので、一度確かめてから消す(FR-29)。 */
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const remove = async () => {
+    const api = bridge();
+    if (!api) return;
+    setDeleting(true);
+    const result = await api.history.delete(sessionId);
+    setDeleting(false);
+    if (!result.ok) {
+      setConfirming(false);
+      setError(result.error.message);
+      return;
+    }
+    onDeleted();
+  };
 
   useEffect(() => {
     const api = bridge();
@@ -124,6 +145,36 @@ export function ReportPage({ sessionId }: { sessionId: number }) {
             </div>;
           })}
       </div>
+    </article>
+
+    {/*
+      この練習を消す(FR-29)。消すと会話も話し方の記録も戻せないので、
+      中身を見られるこの画面に置き、一度確かめてから実行する。
+    */}
+    <article className="report-card" style={{ marginTop: 16, padding: "14px 17px", display: "grid", gap: 10 }}>
+      <h2 style={{ margin: 0, color: "#18392c", fontSize: 14, fontWeight: 700 }}>この練習を消す</h2>
+      {confirming
+        ? <>
+          <p style={{ margin: 0, color: "#8d3326", fontSize: 12, lineHeight: 1.7 }}>
+            この練習の会話と話し方の記録を消します。<strong>消すと元に戻せません。</strong>
+          </p>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button type="button" className="setting-button" disabled={deleting} onClick={() => setConfirming(false)}>やめる</button>
+            <button
+              type="button"
+              className="setting-button"
+              disabled={deleting}
+              style={{ borderColor: "#e7c3bd", background: "#fdf1ef", color: "#8d3326", fontWeight: 700 }}
+              onClick={() => void remove()}
+            >{deleting ? "消しています…" : "消す"}</button>
+          </div>
+        </>
+        : <>
+          <p style={{ margin: 0, color: "var(--muted)", fontSize: 12, lineHeight: 1.7 }}>
+            消した内容は、保存ファイルからも読めなくなります。
+          </p>
+          <div><button type="button" className="setting-button" onClick={() => setConfirming(true)}>この練習を削除</button></div>
+        </>}
     </article>
 
     {/* 元の指定は画面下に貼り付ける絶対配置。会話が伸びると重なるので、流れの中に置く。 */}
