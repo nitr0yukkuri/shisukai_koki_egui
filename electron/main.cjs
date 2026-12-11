@@ -93,8 +93,12 @@ function getExpectedMediaDocumentUrl(contents) {
   return pathToFileURL(entryPath).toString();
 }
 
+// speaker-selection は、設定で選んだスピーカーに出すために要る(FR-27)。
+// 出力先を選ぶだけで、取り込みは増えない。相手は自分のアプリの画面に限っている。
+const ALLOWED_MEDIA_PERMISSIONS = ["media", "camera", "microphone", "speaker-selection"];
+
 function mayUseMedia(contents, permission, details) {
-  if (!getTrustedAppWindow(contents) || !["media", "camera", "microphone"].includes(permission)) return false;
+  if (!getTrustedAppWindow(contents) || !ALLOWED_MEDIA_PERMISSIONS.includes(permission)) return false;
   const requestedUrl = details?.requestingUrl;
   if (requestedUrl && !isAllowedMediaDocument(getExpectedMediaDocumentUrl(contents), requestedUrl)) return false;
   const mediaTypes = details?.mediaTypes;

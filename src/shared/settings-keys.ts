@@ -11,6 +11,8 @@ export const SETTINGS_KEYS = {
   consentExternalAi: "consent.externalAi",
   /** 使うマイク(FR-27 / SC-03)。値は string。 */
   microphoneDeviceId: "microphone.deviceId",
+  /** 使うスピーカー(FR-27 / SC-03)。値は string。 */
+  speakerDeviceId: "speaker.deviceId",
   /** 選んだ相手の画像(FR-10 / SC-03)。値は number。 */
   interviewerSelectedImageId: "interviewer.selectedImageId",
   /** 文字の大きさ(NFR-15 / SC-08)。値は FontSize。 */

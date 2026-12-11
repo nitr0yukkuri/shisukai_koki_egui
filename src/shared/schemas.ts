@@ -114,6 +114,7 @@ export const practiceFinishSchema = z.object({ sessionId: id, keep: z.boolean().
 const settingsKey = z.enum([
   SETTINGS_KEYS.consentExternalAi,
   SETTINGS_KEYS.microphoneDeviceId,
+  SETTINGS_KEYS.speakerDeviceId,
   SETTINGS_KEYS.interviewerSelectedImageId,
   SETTINGS_KEYS.uiFontSize,
 ]);
@@ -123,6 +124,7 @@ export const settingsKeySchema = z.object({ key: settingsKey });
 export const settingsSetSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal(SETTINGS_KEYS.consentExternalAi), value: z.boolean() }),
   z.object({ key: z.literal(SETTINGS_KEYS.microphoneDeviceId), value: z.string().max(512) }),
+  z.object({ key: z.literal(SETTINGS_KEYS.speakerDeviceId), value: z.string().max(512) }),
   z.object({ key: z.literal(SETTINGS_KEYS.interviewerSelectedImageId), value: id }),
   z.object({ key: z.literal(SETTINGS_KEYS.uiFontSize), value: z.enum(FONT_SIZES) }),
 ]);
