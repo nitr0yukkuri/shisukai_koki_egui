@@ -19,6 +19,7 @@ import {
   saveMicrophoneId,
   type Microphone,
 } from "../app/microphone";
+import { startMicMonitor, type MicMonitor } from "../audio/mic-monitor";
 import { MicLevelMeter } from "./MicLevelMeter";
 
 export function MicrophoneSetting({ notify }: { notify: (message: string) => void }) {
@@ -28,7 +29,10 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   const [testing, setTesting] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState("");
+  // 入った音をそのままスピーカーへ返すか。ハウリングがあるので、既定では返さない。
+  const [returning, setReturning] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
+  const monitorRef = useRef<MicMonitor | null>(null);
 
   const refresh = useCallback(async () => {
     const found = await listMicrophones();
@@ -45,12 +49,19 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
     return () => navigator.mediaDevices?.removeEventListener?.("devicechange", onChange);
   }, [refresh]);
 
+  const stopMonitor = useCallback(() => {
+    const running = monitorRef.current;
+    monitorRef.current = null;
+    if (running) void running.stop();
+  }, []);
+
   const stopTest = useCallback(() => {
+    stopMonitor();
     for (const track of streamRef.current?.getTracks() ?? []) track.stop();
     streamRef.current = null;
     setStream(null);
     setTesting(false);
-  }, []);
+  }, [stopMonitor]);
 
   // 画面を離れるときにマイクを離す。つけっぱなしにしない。
   useEffect(() => stopTest, [stopTest]);
@@ -93,6 +104,33 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
     }
   };
 
+  /** 入った音をスピーカーへ返しはじめる。返せなくてもテスト自体は続ける。 */
+  const startMonitor = async (opened: MediaStream) => {
+    stopMonitor();
+    try {
+      const monitor = await startMicMonitor(opened);
+      // 返す準備をしている間にテストが止められていたら、すぐ畳む。
+      if (streamRef.current !== opened) {
+        void monitor.stop();
+        return;
+      }
+      monitorRef.current = monitor;
+    } catch (failure) {
+      setReturning(false);
+      setError(failure instanceof Error ? failure.message : "音を返せませんでした。");
+    }
+  };
+
+  const toggleReturning = async (next: boolean) => {
+    setReturning(next);
+    if (!next) {
+      stopMonitor();
+      return;
+    }
+    const opened = streamRef.current;
+    if (opened) await startMonitor(opened);
+  };
+
   const startTest = async (deviceId = chosen) => {
     setError("");
     try {
@@ -100,6 +138,7 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
       streamRef.current = opened;
       setStream(opened);
       setTesting(true);
+      if (returning) await startMonitor(opened);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "マイクを開けませんでした。");
     }
@@ -131,6 +170,11 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
     </button>}
 
     {testing && <MicLevelMeter stream={stream} active={testing} paused={false} />}
+
+    {testing && <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#18392c", fontSize: 11, lineHeight: 1.5 }}>
+      <input type="checkbox" checked={returning} onChange={(event) => void toggleReturning(event.currentTarget.checked)} />
+      <span>入った音をスピーカーに返す{returning ? "（ヘッドホン推奨）" : ""}</span>
+    </label>}
 
     {error !== "" && <p role="alert" style={{ margin: 0, color: "#8d3326", fontSize: 11, lineHeight: 1.6 }}>{error}</p>}
 
