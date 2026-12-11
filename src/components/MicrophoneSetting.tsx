@@ -29,8 +29,8 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   const [testing, setTesting] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState("");
-  // 入った音をそのままスピーカーへ返すか。ハウリングがあるので、既定では返さない。
-  const [returning, setReturning] = useState(false);
+  // 入った音はそのままスピーカーへ返す。鳴き出したときのために、黙らせる手を用意する。
+  const [muted, setMuted] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
   const monitorRef = useRef<MicMonitor | null>(null);
 
@@ -105,10 +105,10 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
   };
 
   /** 入った音をスピーカーへ返しはじめる。返せなくてもテスト自体は続ける。 */
-  const startMonitor = async (opened: MediaStream) => {
+  const startMonitor = async (opened: MediaStream, quiet: boolean) => {
     stopMonitor();
     try {
-      const monitor = await startMicMonitor(opened);
+      const monitor = await startMicMonitor(opened, quiet);
       // 返す準備をしている間にテストが止められていたら、すぐ畳む。
       if (streamRef.current !== opened) {
         void monitor.stop();
@@ -116,19 +116,14 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
       }
       monitorRef.current = monitor;
     } catch (failure) {
-      setReturning(false);
       setError(failure instanceof Error ? failure.message : "音を返せませんでした。");
     }
   };
 
-  const toggleReturning = async (next: boolean) => {
-    setReturning(next);
-    if (!next) {
-      stopMonitor();
-      return;
-    }
-    const opened = streamRef.current;
-    if (opened) await startMonitor(opened);
+  /** 黙らせるだけ。通り道は残すので、外せばすぐ戻る。 */
+  const toggleMuted = (next: boolean) => {
+    setMuted(next);
+    monitorRef.current?.setMuted(next);
   };
 
   const startTest = async (deviceId = chosen) => {
@@ -138,7 +133,7 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
       streamRef.current = opened;
       setStream(opened);
       setTesting(true);
-      if (returning) await startMonitor(opened);
+      await startMonitor(opened, muted);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "マイクを開けませんでした。");
     }
@@ -172,8 +167,8 @@ export function MicrophoneSetting({ notify }: { notify: (message: string) => voi
     {testing && <MicLevelMeter stream={stream} active={testing} paused={false} />}
 
     {testing && <label style={{ display: "flex", alignItems: "center", gap: 7, color: "#18392c", fontSize: 11, lineHeight: 1.5 }}>
-      <input type="checkbox" checked={returning} onChange={(event) => void toggleReturning(event.currentTarget.checked)} />
-      <span>入った音をスピーカーに返す{returning ? "（ヘッドホン推奨）" : ""}</span>
+      <input type="checkbox" checked={muted} onChange={(event) => toggleMuted(event.currentTarget.checked)} />
+      <span>{muted ? "ミュート中" : "ミュート（いま返しています・ヘッドホン推奨）"}</span>
     </label>}
 
     {error !== "" && <p role="alert" style={{ margin: 0, color: "#8d3326", fontSize: 11, lineHeight: 1.6 }}>{error}</p>}
