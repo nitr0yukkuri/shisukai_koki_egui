@@ -204,19 +204,20 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .report-view { position: relative; min-width: 990px; min-height: 100%; padding: 16px 28px 27px; }
 .report-heading { display: flex; justify-content: space-between; height: 94px; }
 .report-heading p { margin-top: 4px; }
+.report-source-note { margin: 0 0 12px; padding: 7px 11px; border: 1px solid #eadfae; border-radius: 8px; background: #fbf6de; color: #705615; font-size: 10px; line-height: 1.5; }
 .report-date { display: grid; align-content: start; gap: 5px; padding-top: 1px; color: #607668; font-size: 12px; text-align: right; }
 .report-top-grid { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 24px; }
 .report-card { min-width: 0; border: 1px solid var(--border); border-radius: 18px; background: white; }
 .report-card h2 { margin: 0; color: #18392c; font-size: 16px; font-weight: 700; }
 .overall-card, .breakdown-card { height: auto; min-height: 198px; padding: 13px 17px; }
 .overall-card { position: relative; }
-.score-ring { position: absolute; top: 50px; left: 23px; display: grid; width: 112px; height: 112px; place-items: center; }
-.score-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.score-ring-background { fill: var(--sage); }
-.score-ring-track { fill: none; stroke: color-mix(in srgb, var(--accent) 18%, white); stroke-width: 9; }
-.score-ring-progress { fill: none; stroke: var(--accent); stroke-width: 9; stroke-linecap: round; }
-.score-ring strong { z-index: 1; margin-top: -10px; color: #18392c; font-size: 28px; }
-.score-ring small { position: absolute; bottom: 21px; z-index: 1; color: #607668; font-size: 12px; }
+.completion-ring { position: absolute; top: 50px; left: 23px; display: grid; width: 112px; height: 112px; place-items: center; }
+.completion-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.completion-ring-background { fill: var(--sage); }
+.completion-ring-track { fill: none; stroke: color-mix(in srgb, var(--accent) 18%, white); stroke-width: 9; }
+.completion-ring-progress { fill: none; stroke: var(--accent); stroke-width: 9; stroke-linecap: round; }
+.completion-ring strong { z-index: 1; margin-top: -10px; color: #18392c; font-size: 28px; }
+.completion-ring small { position: absolute; bottom: 21px; z-index: 1; color: #607668; font-size: 12px; }
 .overall-message { position: absolute; top: 66px; right: 16px; left: 163px; }
 .overall-message strong { display: block; font-size: 16px; }
 .overall-message p { margin: 7px 0 0; color: #607668; font-size: 12px; line-height: 1.5; }
@@ -248,7 +249,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .report-tabs { display: flex; align-items: center; gap: 6px; }
 .report-tabs button { height: 30px; padding: 0 11px; border: 1px solid var(--border); border-radius: 16px; background: var(--sage); color: #607668; font-size: 12px; white-space: nowrap; }
 .report-tabs button.active { border-color: var(--accent); background: var(--accent); color: white; }
-.transcript-rows { display: grid; gap: 8px; margin-top: 16px; }
+.transcript-rows { display: grid; max-height: 148px; gap: 8px; margin-top: 16px; overflow-y: auto; padding-right: 4px; }
 .transcript-row { display: grid; grid-template-columns: 50px 1fr; align-items: center; min-height: 54px; padding: 6px 11px; border: 1px solid var(--border); border-radius: 8px; background: white; }
 .transcript-row.transcript-full { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: 5px; max-height: 132px; overflow-y: auto; }
 .transcript-row:first-child { border-color: transparent; background: white; }
@@ -256,6 +257,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
 .transcript-row.transcript-full > span { font-weight: 700; }
 .transcript-row p { margin: 0; color: #18392c; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .transcript-row.transcript-full p { white-space: pre-wrap; }
+.transcript-empty { margin: 0; padding: 22px 12px; color: var(--muted); font-size: 11px; text-align: center; }
 .report-disclaimer { position: absolute; right: 28px; bottom: 6px; margin: 0; color: #87959d; font-size: 11px; }
 
 /* Settings */
@@ -582,6 +584,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid #79c79a; outli
   .report-disclaimer { position: static; margin: 14px 0 0; }
   .speech-header { align-items: flex-start; flex-direction: column; gap: 10px; }
   .report-tabs { max-width: 100%; overflow-x: auto; }
+  .transcript-rows { max-height: 300px; }
   .settings-heading { height: auto; min-height: 90px; }
   .setting-card { padding: 15px; }
   .setting-controls { grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
