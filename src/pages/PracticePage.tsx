@@ -30,6 +30,9 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   const activeTurnRef = useRef<{ sessionId: number; turnId: number } | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [recording, setRecording] = useState(false);
+  // 録音中かどうかを即座に読む。state は次の描画まで変わらず、
+  // 同じ処理の中で止めて始め直す判定に使えない。
+  const recordingRef = useRef(false);
   useGazeAttention(isSolo ? media.stream : null, isSolo && recording, onGazeStatusChange);
   const [savingAnswer, setSavingAnswer] = useState(false);
   const [answerNeedsSave, setAnswerNeedsSave] = useState(false);
@@ -66,6 +69,7 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     setPrompt(null);
     setPartnerPrompt(null);
     setHasActiveQuestion(false);
+    recordingRef.current = false;
     setRecording(false);
     setAnswerNeedsSave(false);
     setAnswerSaved(false);
@@ -173,9 +177,19 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     return () => window.clearInterval(timer);
   }, [recording]);
 
+  /**
+   * 一人モードで、質問をまたいでも録り続けるかどうか。
+   *
+   * 質問が変わるたびに録音ボタンを押させると、話す支度のたびに手が止まる。
+   * 一度始めたら、止めるか最後まで終えるまで続ける。
+   * 中では質問ごとに録り直している(回答は質問ごとに分けて保存するため)が、
+   * 押す側からは切れ目なく続いているように見える。
+   */
+  const keepRecordingRef = useRef(false);
+
   const startAnswer = useCallback(async (providedStream?: MediaStream) => {
     if (startingAnswerRef.current) return;
-    if (recording || activeTurnRef.current) return;
+    if (recordingRef.current || activeTurnRef.current) return;
     if (manualEditRef.current && !answerSaved) {
       throw new Error("入力した回答を保存してから録音を開始してください。");
     }
@@ -225,6 +239,8 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         setElapsed(0);
         manualEditRef.current = false;
         media.startRecording({ sessionId: currentSessionId, turnId: begun.turnId }, source);
+        recordingRef.current = true;
+        if (isSolo) keepRecordingRef.current = true;
         setRecording(true);
       } catch (error) {
         if (begun) {
@@ -241,12 +257,14 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     startAnswerPromiseRef.current = starting;
     try { await starting; }
     finally { if (startAnswerPromiseRef.current === starting) startAnswerPromiseRef.current = null; }
-  }, [answerNeedsSave, answerSaved, hasActiveQuestion, isSolo, media, questionSource, recording, setAnswer]);
+  }, [answerNeedsSave, answerSaved, hasActiveQuestion, isSolo, media, questionSource, setAnswer]);
 
-  const stopAnswer = useCallback(async (manualAnswer?: string) => {
+  const stopAnswer = useCallback(async (manualAnswer?: string, keepMedia = false) => {
     if (stopAnswerPromiseRef.current) return stopAnswerPromiseRef.current;
-    if (!recording && !activeTurnRef.current) return;
+    if (!recordingRef.current && !activeTurnRef.current) return;
     const stopping = (async () => {
+      recordingRef.current = false;
+      if (!keepMedia) keepRecordingRef.current = false;
       setRecording(false);
       setSavingAnswer(true);
       try {
@@ -270,14 +288,15 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
         if (activeTurnRef.current) setAnswerNeedsSave(true);
         throw error;
       } finally {
-        if (isSolo) media.releaseMedia();
+        // 続けて録るときはマイクを握ったままにする。離すと取り直しの間が空く。
+        if (isSolo && !keepMedia) media.releaseMedia();
         setSavingAnswer(false);
       }
     })();
     stopAnswerPromiseRef.current = stopping;
     try { await stopping; }
     finally { stopAnswerPromiseRef.current = null; }
-  }, [isSolo, media.releaseMedia, media.stopRecording, recording, setAnswer]);
+  }, [isSolo, media.releaseMedia, media.stopRecording, setAnswer]);
 
   const acceptPartnerQuestion = useCallback(async (questionText: string) => {
     if (isSolo || questionSource !== "partner") throw new Error("この練習では相手からの質問を受け付けていません。");
@@ -318,13 +337,15 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     setActionBusy(true);
     try {
       const partnerQuestionMode = questionSource === "partner" && !isSolo;
+      // 止めずに次へ進むなら、マイクを握ったまま質問を切り替える。
+      const keepRecording = isSolo && keepRecordingRef.current;
       let partnerAnswerSaved = answerSaved;
       if (partnerQuestionMode && !hasActiveQuestion) {
         notify("面接相手から質問が届くまでお待ちください。");
         return;
       }
-      if (recording || answerNeedsSave) {
-        await stopAnswer(manualEditRef.current ? transcript : undefined);
+      if (recordingRef.current || answerNeedsSave) {
+        await stopAnswer(manualEditRef.current ? transcript : undefined, keepRecording);
         if (partnerQuestionMode) partnerAnswerSaved = true;
       } else if (partnerQuestionMode && !partnerAnswerSaved) {
         await saveTypedAnswer();
@@ -356,8 +377,10 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       if (!result.ok) throw new Error(result.error.message);
       if (result.data.done) {
         sessionIdRef.current = null;
+        keepRecordingRef.current = false;
         if (mountedRef.current) setSessionId(null);
         await media.stopRecording();
+        if (isSolo) media.releaseMedia();
         if (!mountedRef.current) return;
         finish(currentSessionId);
         return;
@@ -374,6 +397,16 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       setAnswer("");
       setQuestion(question + 1);
       setAcknowledgement("");
+      if (keepRecording) {
+        try {
+          await startAnswer(media.stream ?? undefined);
+        } catch (error) {
+          // 続けられなかったときは握ったマイクを離す。押せば録り直せる。
+          keepRecordingRef.current = false;
+          media.releaseMedia();
+          notify(error instanceof Error ? error.message : "録音を続けられませんでした。もう一度録音を開始してください。");
+        }
+      }
     } catch (error) { notify(error instanceof Error ? error.message : "次の質問を表示できませんでした。"); }
     finally { setActionBusy(false); }
   };
@@ -384,7 +417,8 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
     if (startingAnswerRef.current) { notify("マイクの準備が終わってから操作してください。"); return; }
     setActionBusy(true);
     try {
-      if (recording || answerNeedsSave) {
+      keepRecordingRef.current = false;
+      if (recordingRef.current || answerNeedsSave) {
         await stopAnswer(manualEditRef.current ? transcript : undefined);
         if (!mountedRef.current) return;
       } else if (hasActiveQuestion && !answerSaved && manualEditRef.current) {
@@ -413,6 +447,29 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
   const currentQuestionIndex = activeQuestionSource === "partner"
     ? partnerPrompt?.seq ?? 0
     : prompt?.seq ?? question + 1;
+  const canAdvance = !loadingSession && !actionBusy && !startingAnswer
+    && !(activeQuestionSource === "partner" && !hasActiveQuestion);
+
+  // 押せる「次の質問」は常に最新のものを使う。毎回の描画で作り直されるため。
+  const goNextRef = useRef(goNext);
+  useEffect(() => { goNextRef.current = goNext; });
+
+  // 矢印キーでも次の質問へ。マウスへ手を伸ばすと、話すのが一度途切れる。
+  useEffect(() => {
+    if (!canAdvance) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowDown") return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      // 回答を打っている最中に質問が飛ばないようにする。
+      const target = event.target;
+      if (target instanceof Element && target.closest("input, textarea, select, [contenteditable='true']")) return;
+      event.preventDefault();
+      void goNextRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [canAdvance]);
+
   const displayTranscript = transcript + partial;
   const isRecorderRecording = recording && media.recorderState === "recording";
   const isRecorderPaused = recording && media.recorderState === "paused";
@@ -441,9 +498,12 @@ export function PracticePage({ mode, questionSource, question, setQuestion, setA
       <div className="practice-controls">
         {!recording ? <button className="control-button control-primary" type="button" disabled={loadingSession || actionBusy || startingAnswer || savingAnswer || sessionId === null || !hasActiveQuestion} onClick={() => void (answerNeedsSave ? stopAnswer(manualEditRef.current ? transcript : undefined) : manualEditRef.current && !answerSaved ? saveTypedAnswer() : startAnswer()).catch((error: unknown) => notify(error instanceof Error ? error.message : "回答を保存または録音できませんでした。"))}><span className="record-icon"><i /></span>{savingAnswer ? "保存中…" : startingAnswer ? "準備中…" : answerNeedsSave ? "回答を保存し直す" : manualEditRef.current && !answerSaved ? "回答を保存" : answerSaved ? "回答を録り直す" : "録音を開始"}</button> : <button className="control-button control-primary recording-stop" type="button" disabled={savingAnswer} onClick={() => void stopAnswer(manualEditRef.current ? transcript : undefined).catch((error: unknown) => notify(error instanceof Error ? error.message : "録音を停止できませんでした。"))}><span className="record-icon"><i /></span>{savingAnswer ? "保存中…" : "録音を停止"}</button>}
         <button className="control-button" type="button" disabled={!recording} onClick={() => media.recorderState === "paused" ? media.resumeRecording() : media.pauseRecording()}><Image name="pause.svg" />{media.recorderState === "paused" ? "再開" : "一時停止"}</button>
-        <button className="control-button control-next" type="button" disabled={loadingSession || actionBusy || startingAnswer || (activeQuestionSource === "partner" && !hasActiveQuestion)} onClick={() => void goNext()}><Image name="next.svg" />{activeQuestionSource === "partner" ? "次の質問を待つ" : "次の質問"}</button>
+        <button className="control-button control-next" type="button" disabled={!canAdvance} onClick={() => void goNext()}><Image name="next.svg" />{activeQuestionSource === "partner" ? "次の質問を待つ" : "次の質問"}</button>
         <button className="control-button" type="button" disabled={loadingSession || actionBusy || startingAnswer || savingAnswer} onClick={() => void finishPractice()}><Image name="end.svg" />練習を終了</button>
       </div>
+      <p style={{ margin: "6px 0 0", color: "var(--muted)", fontSize: 11, lineHeight: 1.6 }}>
+        {isSolo ? "録音は、止めるか最後まで終えるまで続きます。→ キーでも次の質問へ進めます。" : "→ キーでも次の質問へ進めます。"}
+      </p>
       {answerNeedsSave && <p className="capture-error" role="alert">回答を保存できませんでした。録音し直さず、「回答を保存し直す」を押してください。</p>}
     </section>
     <div className="practice-actions">
