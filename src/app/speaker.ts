@@ -11,7 +11,8 @@
  * (呼ばなければ端末の既定に出るため、許可も要らない)。
  */
 import type { JobuhanBridge } from "../shared/bridge";
-import { SETTINGS_KEYS } from "../shared/settings-keys";
+// 拡張子を付けてあるのは、node --test から直接読めるようにするため(テスト音の検査に使う)。
+import { SETTINGS_KEYS } from "../shared/settings-keys.ts";
 
 export type Speaker = {
   deviceId: string;
@@ -24,8 +25,43 @@ export const DEFAULT_SPEAKER = "";
 /** 名前が取れなかったスピーカーの表示名。許可が下りているかの判定にも使う。 */
 export const UNNAMED_SPEAKER = "名前の取れないスピーカー";
 
+export type ToneNote = {
+  /** 鳴り始め(秒)。テスト音の先頭からの相対。 */
+  at: number;
+  /** 鳴っている長さ(秒)。 */
+  length: number;
+  /** 高さ(Hz)。 */
+  hertz: number;
+  /** 大きさ(0〜1)。 */
+  gain: number;
+};
+
+/**
+ * テスト音の組み立て。ド→ミ→ソと上がる3音にしてある。
+ *
+ * 1音だと通知音や環境音と紛らわしく、「鳴ったか分からない」と言われやすい。
+ * 上がっていく3音は作り物の音だと分かりやすく、最後を長めに残すと
+ * 聞き逃しにくい。高さは小さなスピーカーでも痩せない 500〜800Hz に寄せた。
+ */
+export const TEST_TONE_NOTES: readonly ToneNote[] = [
+  { at: 0, length: 0.22, hertz: 523.25, gain: 0.22 },
+  { at: 0.16, length: 0.22, hertz: 659.25, gain: 0.22 },
+  { at: 0.32, length: 0.52, hertz: 783.99, gain: 0.26 },
+];
+
+/** 重ねる倍音(1オクターブ上)の量。正弦波だけだと細く聞こえるため。 */
+export const TEST_TONE_OVERTONE = 0.35;
+
+/** 鳴り始めるまでの間。組み立てが間に合わず頭が欠けないよう、少し先に置く。 */
+export const TEST_TONE_LEAD_IN = 0.06;
+
+/** 音の立ち上がり。0から一気に出すと「プツッ」と鳴るため。 */
+export const TEST_TONE_ATTACK = 0.02;
+
+const TEST_TONE_END = Math.max(...TEST_TONE_NOTES.map((note) => note.at + note.length));
+
 /** テスト音の長さ。鳴り終わるまでボタンを押せなくするのに使う。 */
-export const TEST_TONE_MS = 800;
+export const TEST_TONE_MS = Math.round((TEST_TONE_LEAD_IN + TEST_TONE_END + 0.1) * 1000);
 
 type SinkCapable = { setSinkId?: (deviceId: string) => Promise<void> };
 
@@ -90,26 +126,42 @@ export async function playTestTone(deviceId: string): Promise<void> {
   }
 }
 
-/** 2音のチャイム。急に鳴って驚かせないよう、音の出入りをなだらかにする。 */
+/** TEST_TONE_NOTES のとおりに鳴らす。出入りをなだらかにして、耳障りにしない。 */
 function scheduleChime(context: AudioContext): void {
-  const start = context.currentTime + 0.05;
-  const notes = [660, 880];
-  const length = 0.32;
-  const peak = 0.18;
+  const base = context.currentTime + TEST_TONE_LEAD_IN;
 
-  for (const [index, hertz] of notes.entries()) {
-    const at = start + index * 0.3;
+  for (const note of TEST_TONE_NOTES) {
+    const at = base + note.at;
+    const end = at + note.length;
+
     const envelope = context.createGain();
     envelope.gain.setValueAtTime(0, at);
-    envelope.gain.linearRampToValueAtTime(peak, at + 0.03);
-    envelope.gain.linearRampToValueAtTime(0, at + length);
+    envelope.gain.linearRampToValueAtTime(note.gain, at + TEST_TONE_ATTACK);
+    envelope.gain.linearRampToValueAtTime(0, end);
     envelope.connect(context.destination);
 
-    const oscillator = context.createOscillator();
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(hertz, at);
-    oscillator.connect(envelope);
-    oscillator.start(at);
-    oscillator.stop(at + length);
+    addVoice(context, envelope, note.hertz, 1, at, end);
+    addVoice(context, envelope, note.hertz * 2, TEST_TONE_OVERTONE, at, end);
   }
+}
+
+/** 1本の正弦波。基音と倍音で同じものを使う。 */
+function addVoice(
+  context: AudioContext,
+  target: GainNode,
+  hertz: number,
+  level: number,
+  at: number,
+  end: number,
+): void {
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(level, at);
+  gain.connect(target);
+
+  const oscillator = context.createOscillator();
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(hertz, at);
+  oscillator.connect(gain);
+  oscillator.start(at);
+  oscillator.stop(end);
 }
