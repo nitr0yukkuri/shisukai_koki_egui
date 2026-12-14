@@ -392,7 +392,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   position: absolute;
   top: 309px;
   left: 21px;
-  color: #c95656;
+  color: #9b6a16;
   font-size: 11px;
 }
 
@@ -409,6 +409,18 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   background: #e8f0e9;
   color: var(--forest-2);
   font-size: 12px;
+  font-weight: 700;
+}
+
+.sample-label {
+  position: absolute;
+  bottom: 13px;
+  left: 15px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--light-sage);
+  color: var(--muted);
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -445,13 +457,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 .floating-copy strong { color: #173f34; font-size: 14px; line-height: 1.25; }
 .floating-copy small { color: #6d8377; font-size: 11px; }
 
-.features-section { height: 392px; }
-.features-inner { position: relative; width: min(calc(100% - 160px), 1280px); height: 100%; margin: 0 auto; }
+.features-section { height: auto; padding: 24px 0 64px; }
+.features-inner { width: min(calc(100% - 160px), 1280px); margin: 0 auto; }
 .features-inner > h2 {
-  position: absolute;
-  top: 9px;
-  right: 0;
-  left: 0;
   margin: 0;
   color: var(--forest);
   font-size: 32px;
@@ -461,11 +469,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 }
 
 .section-intro {
-  position: absolute;
-  top: 61px;
-  right: 0;
-  left: 0;
-  margin: 0;
+  margin: 13px 0 0;
   color: #647d70;
   font-size: 16px;
   line-height: 1.2;
@@ -473,19 +477,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 }
 
 .feature-grid {
-  position: absolute;
-  top: 133px;
-  right: 0;
-  left: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 49px;
+  gap: 24px;
+  margin-top: 42px;
 }
 
 .feature-card {
+  position: relative;
   min-width: 0;
-  height: 214px;
-  padding: 22px 24px 20px;
+  min-height: 232px;
+  padding: 22px 24px 24px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: #fff;
@@ -505,22 +507,60 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   font-weight: 700;
 }
 
-.feature-card h3 { margin: 12px 0 0; color: #173f34; font-size: 21px; font-weight: 750; line-height: 1.35; }
-.feature-card p { margin: 8px 0 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.feature-status {
+  position: absolute;
+  top: 28px;
+  right: 22px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #f7f2dc;
+  color: #80621e;
+  font-size: 11px;
+  font-weight: 700;
+}
+.feature-card h3 { margin: 13px 0 0; color: #173f34; font-size: 20px; font-weight: 750; line-height: 1.35; }
+.feature-card p { margin: 9px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+.privacy-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  margin-top: 22px;
+  padding: 22px 26px;
+  border: 1px solid #d4e2cf;
+  border-radius: 16px;
+  background: var(--sage);
+}
+.privacy-badge {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--forest-2);
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.privacy-note h3 { margin: 2px 0 0; color: var(--forest); font-size: 16px; }
+.privacy-note p { margin: 7px 0 0; color: #526d60; font-size: 14px; line-height: 1.7; }
 
 .install-section {
-  height: 335px;
-  padding: 0 80px 49px;
+  height: auto;
+  padding: 0 80px 48px;
 }
 
 .install-panel {
-  height: 286px;
-  padding: 26px 40px 20px;
+  height: auto;
+  padding: 30px 40px 28px;
   border-radius: 24px;
   background: var(--sage);
   text-align: center;
 }
 
+.release-kicker { display: block; margin-bottom: 6px; color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
 .install-panel > h2 { margin: 0; color: var(--forest); font-size: 27px; font-weight: 800; line-height: 1.4; }
 .install-panel > p { margin: 4px 0 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
 
@@ -546,13 +586,16 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 .step-heading > span { width: 28px; height: 28px; flex: 0 0 28px; font-size: 12px; }
 .step-heading h3 { margin: 0; color: #173f34; font-size: 16px; font-weight: 700; }
 .install-step > p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.install-panel > .release-note { margin-top: 18px; font-size: 12px; }
+.release-note a { color: var(--forest-2); font-weight: 700; text-underline-offset: 3px; }
+.install-download { min-width: 290px; margin-top: 18px; }
 
-.site-footer { height: 115px; }
+.site-footer { min-height: 115px; }
 .footer-inner {
   width: min(calc(100% - 160px), 1280px);
   height: 100%;
   margin: 0 auto;
-  padding-top: 24px;
+  padding: 24px 0 28px;
   border-top: 1px solid var(--border);
 }
 
@@ -648,11 +691,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   .hero-leaf-two { top: 270px; right: calc(50% - 330px); }
   .features-section { height: auto; padding: 28px 0 54px; }
   .features-inner { width: calc(100% - 64px); }
-  .features-inner > h2, .section-intro, .feature-grid { position: static; }
   .features-inner > h2 { font-size: 30px; text-align: center; }
   .section-intro { margin-top: 13px; text-align: center; }
-  .feature-grid { margin-top: 42px; gap: 18px; }
-  .feature-card { height: auto; min-height: 218px; padding: 20px; }
+  .feature-grid { margin-top: 32px; gap: 18px; }
+  .feature-card { min-height: 218px; padding: 20px; }
   .install-section { height: auto; padding: 0 32px 48px; }
   .install-panel { height: auto; padding: 26px 28px 28px; }
   .install-steps { margin-top: 26px; gap: 12px; }
@@ -736,8 +778,11 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   .section-intro { font-size: 14px; }
   .feature-grid { grid-template-columns: 1fr; gap: 14px; margin-top: 28px; }
   .feature-card { min-height: 0; padding: 20px 21px 22px; }
+  .feature-status { top: 26px; right: 18px; }
   .feature-card h3 { margin-top: 11px; font-size: 19px; }
   .feature-card p { margin-top: 7px; font-size: 14px; }
+  .privacy-note { grid-template-columns: 1fr; gap: 11px; margin-top: 18px; padding: 18px; }
+  .privacy-note p { font-size: 13px; }
   .install-section { padding: 0 18px 38px; }
   .install-panel { padding: 25px 17px 18px; border-radius: 20px; }
   .install-panel > h2 { font-size: 23px; }
@@ -746,6 +791,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   .install-step { height: auto; min-height: 92px; padding: 14px 16px; }
   .step-heading h3 { font-size: 15px; }
   .install-step > p { margin-left: 38px; font-size: 13px; }
+  .install-download { width: 100%; min-width: 0; font-size: 14px; }
+  .install-panel > .release-note { font-size: 11px; line-height: 1.7; }
   .footer-inner { width: calc(100% - 44px); padding-top: 20px; }
   .faq-dialog-inner { padding: 23px 20px; }
   .faq-heading h2 { font-size: 23px; }
