@@ -31,9 +31,8 @@ body:has(.join-window) { overflow-x: hidden; overflow-y: auto; }
 .rtc-video-placeholder small { font-size: 11px; }
 .rtc-video-label { position: absolute; bottom: 8px; left: 8px; padding: 4px 8px; border-radius: 20px; background: rgb(13 63 53 / 82%); color: white; font-size: 11px; }
 .rtc-consent-box, .join-consent-box, .join-answer-box { display: grid; gap: 10px; margin-top: 12px; padding: 14px; border-radius: 12px; background: #f2f7f1; }
-.rtc-consent-box > strong, .join-consent-box > strong, .join-answer-box > strong { color: #18392c; font-size: 14px; }
-.rtc-consent-box label, .join-consent-box label { display: flex; align-items: center; gap: 8px; color: #244b3d; font-size: 12px; }
-.rtc-consent-box input, .join-consent-box input { accent-color: var(--accent); }
+.rtc-consent-box { gap: 8px; margin-top: 8px; padding: 0; background: transparent; }
+.join-answer-box > strong { color: #18392c; font-size: 14px; }
 .rtc-consent-box p, .join-consent-box p, .join-answer-box p { margin: 0; color: #607668; font-size: 11px; line-height: 1.5; }
 .rtc-signaling-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .rtc-signaling-grid label, .join-code-field { display: grid; gap: 5px; }
