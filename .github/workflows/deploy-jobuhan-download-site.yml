@@ -8,6 +8,11 @@ on:
       - ".github/workflows/deploy-jobuhan-download-site.yml"
       - "jobuhan-download-site/**"
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Windows Release
+    types:
+      - completed
 
 permissions:
   actions: read
@@ -21,6 +26,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -28,8 +34,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
+      - name: Prepare latest release metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/releases/latest" > "$RUNNER_TEMP/latest-release.json"
+          jq -e '
+            (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+            (.published_at | type == "string") and
+            any(.assets[]; .name == "Jobuhan-Setup.exe")
+          ' "$RUNNER_TEMP/latest-release.json" > /dev/null
+          jq -c '{version: .tag_name, publishedAt: .published_at}' \
+            "$RUNNER_TEMP/latest-release.json" > jobuhan-download-site/release.json
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
         with:
