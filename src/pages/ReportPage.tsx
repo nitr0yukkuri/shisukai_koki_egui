@@ -245,35 +245,25 @@ export function ReportPage({ sessionId, tab, setTab, onDeleted }: {
       </div>
     </article>
 
-    <article className="report-card" style={{ marginTop: 16, padding: "14px 17px", display: "grid", gap: 10 }}>
-      <h2 style={{ margin: 0, color: "#18392c", fontSize: 14, fontWeight: 700 }}>この練習を消す</h2>
-      {confirming
-        ? <>
-          <p style={{ margin: 0, color: "#8d3326", fontSize: 12, lineHeight: 1.7 }}>
-            この練習の会話と話し方の記録を消します。<strong>消すと元に戻せません。</strong>
-          </p>
-          <div style={{ display: "flex", gap: 10 }}>
+    <footer className="report-footer">
+      <p className="report-disclaimer">
+        スコア・内訳・振り返りはサンプル表示です。録音にはテスト用の固定文が含まれる場合があります。練習の合否、適性、人格を判定するものではありません。
+      </p>
+      <div className="report-delete-action">
+        {confirming
+          ? <div className="report-delete-confirm" role="group" aria-label="練習の削除確認">
+            <p>この練習の会話と記録を削除します。<strong>削除すると元に戻せません。</strong></p>
             <button type="button" className="setting-button" disabled={deleting} onClick={() => setConfirming(false)}>やめる</button>
             <button
               type="button"
-              className="setting-button"
+              className="setting-button report-delete-confirm-submit"
               disabled={deleting}
-              style={{ borderColor: "#e7c3bd", background: "#fdf1ef", color: "#8d3326", fontWeight: 700 }}
               onClick={() => void remove()}
-            >{deleting ? "消しています…" : "消す"}</button>
+            >{deleting ? "削除中…" : "削除する"}</button>
           </div>
-        </>
-        : <div>
-          <p style={{ margin: 0, color: "var(--muted)", fontSize: 12, lineHeight: 1.7 }}>
-            消した内容は元に戻せません。保存されている会話と記録が削除されます。
-          </p>
-          <button type="button" className="setting-button" style={{ marginTop: 8 }} onClick={() => setConfirming(true)}>この練習を削除</button>
-        </div>}
-    </article>
-
-    <p className="report-disclaimer" style={{ position: "static", margin: "14px 0 0", textAlign: "right" }}>
-      スコア・内訳・振り返りはサンプル表示です。録音にはテスト用の固定文が含まれる場合があります。練習の合否、適性、人格を判定するものではありません。
-    </p>
+          : <button type="button" className="report-delete-trigger" onClick={() => setConfirming(true)}>この練習を削除</button>}
+      </div>
+    </footer>
   </section>;
 }
 

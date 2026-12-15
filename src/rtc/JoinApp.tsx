@@ -8,8 +8,6 @@ const statusLabels: Record<PeerConnectionStatus, string> = {
 };
 
 export default function JoinApp() {
-  const [consentVideo, setConsentVideo] = useState(false);
-  const [consentAudio, setConsentAudio] = useState(false);
   const [offerCode, setOfferCode] = useState("");
   const [answerCode, setAnswerCode] = useState("");
   const [status, setStatus] = useState<PeerConnectionStatus>("new");
@@ -191,8 +189,6 @@ export default function JoinApp() {
     setAnswerCode("");
     setStatus("closed");
     questionSourceRef.current = null;
-    setConsentVideo(false);
-    setConsentAudio(false);
   };
 
   const reset = () => {
@@ -208,7 +204,7 @@ export default function JoinApp() {
     <main className="join-content"><header className="join-heading"><span>1on1 面接練習</span><h1>面接相手用画面</h1><p>接続コードで参加すると、質問を確認して相づちを送れます。</p></header>
       <div className="join-layout"><section className="join-connection-card"><div className="join-card-heading"><div><small>接続状態</small><strong>{statusLabels[status]}</strong></div><span className={"rtc-status rtc-status-" + status}>{statusLabels[status]}</span></div>
         <div className="rtc-video-grid join-video-grid"><div className="rtc-video-card"><video ref={remoteVideoRef} autoPlay playsInline aria-label="面接練習をしている人の映像" />{!remoteStream && <div className="rtc-video-placeholder"><span>{status === "disconnected" || status === "failed" ? "相手との接続が切れました" : "相手の映像を待っています"}</span><small>接続すると映像が表示されます</small></div>}<span className="rtc-video-label">面接練習中の人</span></div><div className="rtc-video-card"><video ref={localVideoRef} autoPlay muted playsInline aria-label="あなたのカメラ映像" />{!localStream && <div className="rtc-video-placeholder"><span>あなた</span><small>同意後にカメラが起動します</small></div>}<span className="rtc-video-label">あなた</span></div></div>
-        {!answerCode && <div className="join-consent-box"><strong>参加前に同意してください</strong><label><input type="checkbox" checked={consentVideo} onChange={(event) => setConsentVideo(event.currentTarget.checked)} /> 自分のカメラ映像を面接相手に送信する</label><label><input type="checkbox" checked={consentAudio} onChange={(event) => setConsentAudio(event.currentTarget.checked)} /> 自分のマイク音声を面接相手に送信する</label><p>音声と映像は接続中にのみ利用します。アプリに録音・保存しません。</p><label className="join-code-field"><strong>招待コード</strong><textarea value={offerCode} onChange={(event) => setOfferCode(event.currentTarget.value)} placeholder="面接練習をする人から受け取ったコード" /></label><button className="button button-primary" type="button" disabled={!consentVideo || !consentAudio || !offerCode.trim() || waiting} onClick={() => void join()}>{waiting ? "接続準備中…" : "同意して参加する"}</button></div>}
+        {!answerCode && <div className="join-consent-box"><p>参加すると、カメラ映像とマイク音声を面接練習中の人に送信します。音声・映像は接続中だけ使い、アプリに録音・保存しません。</p><label className="join-code-field"><strong>招待コード</strong><textarea value={offerCode} onChange={(event) => setOfferCode(event.currentTarget.value)} placeholder="面接練習をする人から受け取ったコード" /></label><button className="button button-primary" type="button" disabled={!offerCode.trim() || waiting} onClick={() => void join()}>{waiting ? "接続準備中…" : "同意して参加する"}</button></div>}
         {answerCode && <div className="join-answer-box"><strong>回答コードを返してください</strong><p>このコードを面接練習をする人へ共有すると、接続が始まります。</p><textarea readOnly value={answerCode} onFocus={(event) => event.currentTarget.select()} aria-label="回答コード" /><button className="button button-outline" type="button" onClick={endSession}>接続を終了</button></div>}
         {(status === "failed" || status === "disconnected" || status === "closed") && <button className="button button-outline" type="button" onClick={reset}>もう一度接続する</button>}
       </section><section className="join-question-card" aria-live="polite">

@@ -22,8 +22,6 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
   onAcknowledgement: (phrase: string) => void;
   onPartnerQuestion: (text: string) => Promise<PartnerQuestionStarted>;
 }) {
-  const [consentVideo, setConsentVideo] = useState(false);
-  const [consentAudio, setConsentAudio] = useState(false);
   const [status, setStatus] = useState<PeerConnectionStatus>("new");
   const [isStarting, setIsStarting] = useState(false);
   const [offerCode, setOfferCode] = useState("");
@@ -245,8 +243,6 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
       setLastAck("");
       statusRef.current = "closed";
       setStatus("closed");
-      setConsentAudio(false);
-      setConsentVideo(false);
       releaseMedia(endingStream ?? undefined);
     }
   };
@@ -271,13 +267,13 @@ export function HostRtcPanel({ question, questionIndex, questionSource, question
   };
 
   return <section className="host-rtc-panel" aria-label="面接相手との接続">
-    <div className="rtc-panel-heading"><div><strong>面接相手と接続</strong><p>招待コードを交換して接続します。音声・映像は同意後に相手へ送信されます。</p></div><span className={"rtc-status rtc-status-" + status}>{connectionLabels[status]}</span></div>
+    <div className="rtc-panel-heading"><div><strong>面接相手と接続</strong><p>招待コードで接続します。</p></div><span className={"rtc-status rtc-status-" + status}>{connectionLabels[status]}</span></div>
     <div className="rtc-video-grid">
-      <div className="rtc-video-card"><video ref={localVideoRef} autoPlay muted playsInline aria-label="あなたのカメラ映像" />{!stream && <div className="rtc-video-placeholder"><span>あなた</span><small>同意後にカメラが起動します</small></div>}<span className="rtc-video-label">あなた</span></div>
-      <div className="rtc-video-card"><video ref={remoteVideoRef} autoPlay playsInline aria-label="面接相手の映像" />{!remoteStream && <div className="rtc-video-placeholder"><span>{status === "disconnected" || status === "failed" ? "相手との接続が切れました" : "面接相手の映像を待っています"}</span><small>相手が接続すると表示されます</small></div>}<span className="rtc-video-label">面接相手</span></div>
+      <div className="rtc-video-card"><video ref={localVideoRef} autoPlay muted playsInline aria-label="あなたのカメラ映像" />{!stream && <div className="rtc-video-placeholder"><span>同意するとカメラが起動します</span></div>}<span className="rtc-video-label">あなた</span></div>
+      <div className="rtc-video-card"><video ref={remoteVideoRef} autoPlay playsInline aria-label="面接相手の映像" />{!remoteStream && <div className="rtc-video-placeholder"><span>{status === "disconnected" || status === "failed" ? "相手との接続が切れました" : "面接相手の映像を待っています"}</span></div>}<span className="rtc-video-label">面接相手</span></div>
     </div>
     {status === "connected" ? <div className="host-connected-tools"><div className="partner-question"><small>相手に表示中の質問</small><strong>{question}</strong></div><div className="acknowledgement-status"><span>相手の相づち</span><strong>{lastAck || "まだありません"}</strong></div><button className="button button-outline" type="button" onClick={() => void handleEndCall()}>接続を終了</button></div> : <>
-      {!offerCode && <div className="rtc-consent-box"><strong>開始前に同意してください</strong><label><input type="checkbox" checked={consentVideo} onChange={(event) => setConsentVideo(event.currentTarget.checked)} /> 自分のカメラ映像を面接相手に送信する</label><label><input type="checkbox" checked={consentAudio} onChange={(event) => setConsentAudio(event.currentTarget.checked)} /> 自分のマイク音声を面接相手に送信する</label><p>マイク音声は文字起こしにも使います。音声・映像ファイルは保存しません。</p><button className="button button-primary" type="button" disabled={!consentVideo || !consentAudio || isStarting || !canStartCall} onClick={() => void startCall()}>{isStarting ? "準備中…" : "同意して接続コードを作る"}</button></div>}
+      {!offerCode && <div className="rtc-consent-box"><p>接続中は映像・音声を相手に送信します。音声は文字起こしに使いますが、録音・映像は保存しません。</p><button className="button button-primary" type="button" disabled={isStarting || !canStartCall} onClick={() => void startCall()}>{isStarting ? "準備中…" : "同意して接続コードを作る"}</button></div>}
       {offerCode && <div className="rtc-signaling-grid"><label><strong>1. 招待コード</strong><small>面接相手用画面にコピーして共有してください。</small><textarea readOnly value={offerCode} onFocus={(event) => event.currentTarget.select()} /></label><label><strong>2. 相手の回答コード</strong><small>相手が作成した回答コードを貼り付けます。</small><textarea value={answerCode} onChange={(event) => setAnswerCode(event.currentTarget.value)} placeholder="回答コードをここに貼り付け" /></label><div className="rtc-signaling-actions"><button className="button button-primary" type="button" disabled={!answerCode.trim()} onClick={() => void acceptAnswer()}>回答コードで接続</button><button className="button button-outline" type="button" onClick={() => void window.jobuhan.window.openJoin()}>相手用画面を開く</button><button className="button button-outline" type="button" onClick={() => void handleEndCall()}>キャンセル</button></div></div>}
       {(status === "disconnected" || status === "failed" || status === "closed") && <button className="button button-outline" type="button" onClick={() => void retryCall()}>接続をやり直す</button>}
     </>}
