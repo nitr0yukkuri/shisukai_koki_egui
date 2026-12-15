@@ -12,8 +12,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-draft:
-    name: Build Windows installer and draft release
+  build-and-publish:
+    name: Build Windows installer and publish release
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -53,6 +53,14 @@ jobs:
             throw "Release tags must point to a commit already merged into main."
           }
 
+      - name: Run lint and tests
+        shell: pwsh
+        run: |
+          npm run lint
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          exit $LASTEXITCODE
+
       - name: Build Windows x64 installer
         run: npm run make
 
@@ -71,7 +79,7 @@ jobs:
           "INSTALLER_PATH=$($installer.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "CHECKSUM_PATH=$checksumPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Create draft GitHub release
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -79,7 +87,6 @@ jobs:
           gh release create $env:GITHUB_REF_NAME `
             "$env:INSTALLER_PATH" `
             "$env:CHECKSUM_PATH" `
-            --draft `
             --verify-tag `
             --generate-notes `
             --title "じょぶはん $env:GITHUB_REF_NAME"

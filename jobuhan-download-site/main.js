@@ -1,5 +1,42 @@
 document.documentElement.classList.add("js-enabled");
 
+async function updateReleaseMetadata() {
+  try {
+    const response = await fetch("./release.json", { cache: "no-store" });
+    if (!response.ok) return;
+
+    const release = await response.json();
+    if (
+      typeof release.version !== "string" ||
+      !/^v\d+\.\d+\.\d+$/.test(release.version) ||
+      typeof release.publishedAt !== "string"
+    ) return;
+
+    const publishedAt = new Date(release.publishedAt);
+    if (Number.isNaN(publishedAt.getTime())) return;
+
+    document.querySelectorAll("[data-release-version]").forEach((element) => {
+      element.textContent = release.version;
+    });
+
+    const publishedDate = new Intl.DateTimeFormat("ja-JP", {
+      timeZone: "Asia/Tokyo",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }).format(publishedAt);
+
+    document.querySelectorAll("[data-release-date]").forEach((element) => {
+      element.textContent = `${publishedDate}公開`;
+      if (element instanceof HTMLTimeElement) element.dateTime = release.publishedAt;
+    });
+  } catch {
+    // Keep the version and date included in the HTML when metadata is unavailable.
+  }
+}
+
+void updateReleaseMetadata();
+
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const revealItems = document.querySelectorAll(".reveal");
 
